@@ -1,5 +1,5 @@
 name: basahay
-description: "A new Flutter project."
+description: "Basahay: a Cebuano reading app where children build words from syllables."
 publish_to: 'none'
 
 version: 1.0.0+1
@@ -25,9 +25,25 @@ dev_dependencies:
     sdk: flutter
 
   flutter_lints: ^6.0.0
+  # Makes the app icons (Android, iOS, web) from assets/basahay_logo.png
+  flutter_launcher_icons: ^0.14.4
 
 flutter:
   uses-material-design: true
 
   assets:
+    - assets/basahay_logo.png
+    - assets/mascot.png
     - assets/audio/
+
+flutter_launcher_icons:
+  image_path: "assets/basahay_logo.png"
+  android: true
+  ios: true
+  remove_alpha_ios: true
+  background_color_ios: "#FFFAE6"
+  web:
+    generate: true
+    image_path: "assets/basahay_logo.png"
+    background_color: "#FFFAE6"
+    theme_color: "#FFD436"

@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 
-import 'data.dart';
-import 'ui.dart';
+import '../services/app_state.dart';
+import '../theme/app_theme.dart';
+import '../widgets/widgets.dart';
 
 class ResultsArgs {
   const ResultsArgs({this.coop = false, this.word = 'iro'});
@@ -41,25 +42,24 @@ class ResultsScreen extends StatelessWidget {
                 const OutlinedStar(size: 58),
               ],
             ),
-            const Center(child: Mascot(width: 185, height: 195)),
+            const Center(
+              child: Mascot(width: 185, height: 195, mood: MascotMood.happy),
+            ),
             Text(
               'Maayo kaayo!',
               textAlign: TextAlign.center,
               style: display(43, height: 1.1),
             ),
-            Container(
+            SoftPanel(
+              color: AppColors.accent,
               padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: C.accent,
-                borderRadius: BorderRadius.circular(30),
-              ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   const Icon(
                     Icons.lock_open_outlined,
                     size: 22,
-                    color: C.foreground,
+                    color: AppColors.foreground,
                   ),
                   const SizedBox(width: 8),
                   Text('Bag-ong pulong na-abli!', style: display(19)),
@@ -73,7 +73,7 @@ class ResultsScreen extends StatelessWidget {
                   const Icon(
                     Icons.favorite_border,
                     size: 22,
-                    color: C.foreground,
+                    color: AppColors.foreground,
                   ),
                   const SizedBox(width: 9),
                   Text('Pamilya Stars: ${app.familyStars}', style: display(20)),
@@ -81,14 +81,14 @@ class ResultsScreen extends StatelessWidget {
                   const Icon(
                     Icons.auto_awesome_outlined,
                     size: 22,
-                    color: C.foreground,
+                    color: AppColors.foreground,
                   ),
                 ],
               ),
               _storytime(word),
             ],
             ToyButton(
-              color: C.primary,
+              color: AppColors.primary,
               onTap: () => goTo(context, '/words'),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -98,13 +98,13 @@ class ResultsScreen extends StatelessWidget {
                   const Icon(
                     Icons.arrow_forward,
                     size: 26,
-                    color: C.foreground,
+                    color: AppColors.foreground,
                   ),
                 ],
               ),
             ),
             ToyButton(
-              color: C.card,
+              color: AppColors.card,
               onTap: () => goTo(context, '/games'),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -114,7 +114,7 @@ class ResultsScreen extends StatelessWidget {
                   const Icon(
                     Icons.arrow_forward,
                     size: 26,
-                    color: C.foreground,
+                    color: AppColors.foreground,
                   ),
                 ],
               ),
@@ -133,7 +133,7 @@ class ResultsScreen extends StatelessWidget {
         const SizedBox(height: 14),
         Row(
           children: [
-            const Icon(Icons.people_outline, size: 22, color: C.foreground),
+            const Icon(Icons.people_outline, size: 22, color: AppColors.foreground),
             const SizedBox(width: 6),
             Text('Atong estoryahan', style: display(21, height: 1.2)),
           ],
@@ -154,7 +154,7 @@ class ResultsScreen extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.star_rounded, size: 22, color: C.foreground),
+            const Icon(Icons.star_rounded, size: 22, color: AppColors.foreground),
             const SizedBox(width: 9),
             Text('Bag-ong pamilya badge!', style: display(20)),
           ],

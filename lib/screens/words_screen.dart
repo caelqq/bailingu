@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 
-import 'audio.dart';
-import 'data.dart';
-import 'ui.dart';
+import '../services/audio.dart';
+import '../models/word.dart';
+import '../services/app_state.dart';
+import '../strings.dart';
+import '../theme/app_theme.dart';
+import '../widgets/widgets.dart';
 
 // ============================================================
 // WORD LIST SCREEN  ("Among Pulong")
@@ -34,12 +37,13 @@ class WordsScreen extends StatelessWidget {
               title: 'Among Pulong',
               end: ToyButton(
                 circle: true,
-                size: 56,
+                size: AppSize.iconButton,
+                semanticLabel: S.home,
                 onTap: () => goTo(context, '/'),
                 child: const Icon(
                   Icons.home_outlined,
                   size: 26,
-                  color: C.foreground,
+                  color: AppColors.foreground,
                 ),
               ),
             ),
@@ -69,7 +73,7 @@ class WordsScreen extends StatelessWidget {
                       child: Opacity(
                         opacity: full ? 0.4 : 1,
                         child: ToyButton(
-                          color: C.primary,
+                          color: AppColors.primary,
                           radius: 30,
                           onTap: () {
                             if (full) {
@@ -84,7 +88,7 @@ class WordsScreen extends StatelessWidget {
                           child: const Icon(
                             Icons.add,
                             size: 52,
-                            color: C.foreground,
+                            color: AppColors.foreground,
                           ),
                         ),
                       ),
@@ -96,7 +100,7 @@ class WordsScreen extends StatelessWidget {
             Center(
               child: Text(
                 'Bag-ong pulong: ${custom.length}/$maxCustomWords',
-                style: body(13, color: C.muted),
+                style: body(13, color: AppColors.muted),
               ),
             ),
           ],
@@ -105,28 +109,18 @@ class WordsScreen extends StatelessWidget {
     );
   }
 
-  void _say(BuildContext context, String text) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text(text), duration: const Duration(seconds: 2)),
-      );
-  }
+  void _say(BuildContext context, String text) =>
+      showToySnack(context, text, duration: const Duration(seconds: 2));
 
   void _remove(BuildContext context, Word word) {
     app.removeWord(word.id);
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text('Natangtang ang "${word.text}"'),
-          duration: const Duration(seconds: 4),
-          action: SnackBarAction(
-            label: 'I-undo',
-            onPressed: () => app.addWord(word),
-          ),
-        ),
-      );
+    showToySnack(
+      context,
+      'Natangtang ang "${word.text}"',
+      duration: const Duration(seconds: 4),
+      actionLabel: 'I-undo',
+      onAction: () => app.addWord(word),
+    );
   }
 }
 
@@ -156,8 +150,8 @@ class WordCard extends StatelessWidget {
                 height: 88,
                 width: double.infinity,
                 decoration: BoxDecoration(
-                  color: C.secondary,
-                  borderRadius: BorderRadius.circular(23),
+                  color: AppColors.secondary,
+                  borderRadius: BorderRadius.circular(AppRadius.lg - 3),
                 ),
                 child: Center(
                   child: WordPicture(
@@ -184,20 +178,16 @@ class WordCard extends StatelessWidget {
                     opacity: noSound ? 0.4 : 1,
                     child: ToyButton(
                       circle: true,
-                      size: 56,
-                      color: C.teal,
+                      size: AppSize.iconButton,
+                      semanticLabel: S.playSound,
+                      color: AppColors.teal,
                       onTap: () {
                         if (noSound) {
-                          ScaffoldMessenger.of(context)
-                            ..hideCurrentSnackBar()
-                            ..showSnackBar(
-                              const SnackBar(
-                                content: Text(
-                                  'Wala pa\'y tingog kini nga pulong',
-                                ),
-                                duration: Duration(seconds: 2),
-                              ),
-                            );
+                          showToySnack(
+                            context,
+                            "Wala pa'y tingog kini nga pulong",
+                            duration: const Duration(seconds: 2),
+                          );
                         } else {
                           speakWord(word);
                         }
@@ -205,7 +195,7 @@ class WordCard extends StatelessWidget {
                       child: const Icon(
                         Icons.play_arrow_rounded,
                         size: 32,
-                        color: C.foreground,
+                        color: AppColors.foreground,
                       ),
                     ),
                   ),
@@ -218,30 +208,7 @@ class WordCard extends StatelessWidget {
           Positioned(
             top: 2,
             left: 2,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: onRemove,
-              child: SizedBox(
-                width: 42,
-                height: 42,
-                child: Center(
-                  child: Container(
-                    width: 30,
-                    height: 30,
-                    decoration: BoxDecoration(
-                      color: C.pink,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: C.foreground, width: 3),
-                    ),
-                    child: const Icon(
-                      Icons.close,
-                      size: 16,
-                      color: C.foreground,
-                    ),
-                  ),
-                ),
-              ),
-            ),
+            child: RemoveDot(onTap: onRemove!, label: S.removeWord),
           ),
       ],
     );

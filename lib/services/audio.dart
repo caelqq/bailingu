@@ -5,7 +5,7 @@ import 'package:flutter_tts/flutter_tts.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 
-import 'data.dart';
+import '../models/word.dart';
 
 // ============================================================
 // SOUND

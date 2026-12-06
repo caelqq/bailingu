@@ -1,11 +1,11 @@
 {
-    "name": "basahay",
-    "short_name": "basahay",
+    "name": "Basahay",
+    "short_name": "Basahay",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#FFFAE6",
+    "theme_color": "#FFD436",
+    "description": "Basahay: dula sa pagbasa sa Cebuano para sa mga bata.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

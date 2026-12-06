@@ -1,0 +1,112 @@
+import 'package:flutter/animation.dart';
+import 'package:flutter/painting.dart';
+
+// ============================================================
+// DESIGN TOKENS
+// Every color, spacing, radius, border, shadow, text size and animation
+// number lives here. Screens should use these names, not raw numbers,
+// so changing the look of the whole app means editing ONE file.
+// ============================================================
+
+/// Colors (copied from src/styles.css of the React app).
+class AppColors {
+  static const background = Color(0xFFFFFAE6); // cream
+  static const foreground = Color(0xFF1C274D); // navy: borders + text
+  static const primary = Color(0xFFFF873A); // orange
+  static const secondary = Color(0xFFF2EADA); // soft sand
+  static const muted = Color(0xFF454D68); // quiet text (7.9:1 on cream)
+  static const card = Color(0xFFFFFFFF);
+  static const accent = Color(0xFF97E3CD); // mint
+  static const teal = Color(0xFF07AB98);
+  static const yellow = Color(0xFFFFD436);
+  static const pink = Color(0xFFFF998A);
+  static const green = Color(0xFFBDDDA7); // map green
+  static const page = Color(0xFFF5F0E3); // outside the phone on a desktop
+
+  /// Soft "oops" background (gentle, never a harsh red).
+  static const blush = Color(0xFFFFCAB8);
+  static const blushDeep = Color(0xFFFFC5B3);
+
+  /// Faint decorations on the green map.
+  static const mapDecor = Color(0xFF8DA68C);
+  static const hint = Color(0x80454D68); // placeholder text
+}
+
+/// Spacing scale: 4 / 8 / 12 / 16 / 24 / 32 (+ two layout numbers).
+class AppSpace {
+  static const xs = 4.0;
+  static const sm = 8.0;
+  static const md = 12.0;
+  static const lg = 16.0;
+  static const xl = 24.0;
+  static const xxl = 32.0;
+
+  /// Left/right margin of every screen.
+  static const screenX = 22.0;
+
+  /// Gap between items of a list (cards in a grid, etc).
+  static const gridGap = 17.0;
+}
+
+/// Corner radii.
+class AppRadius {
+  static const sm = 14.0; // small chips
+  static const md = 20.0; // small buttons
+  static const lg = 26.0; // inputs, tiles
+  static const xl = 30.0; // cards, big buttons
+  static const xxl = 42.0; // the map
+  static const pill = 999.0;
+}
+
+/// Border thickness.
+class AppBorder {
+  static const thin = 2.0;
+  static const normal = 3.0;
+}
+
+/// The hard "toy" shadow: no blur, straight down.
+class AppShadow {
+  static const tiny = 3.0;
+  static const small = 4.0;
+  static const medium = 5.0;
+  static const normal = 6.0;
+
+  static List<BoxShadow> hard([double depth = normal]) => [
+    BoxShadow(
+      color: AppColors.foreground,
+      offset: Offset(0, depth),
+      blurRadius: 0,
+    ),
+  ];
+}
+
+/// Text sizes.
+class AppText {
+  static const caption = 12.0;
+  static const small = 14.0;
+  static const normal = 16.0;
+  static const large = 20.0;
+  static const title = 24.0;
+  static const heading = 29.0;
+  static const display = 36.0;
+  static const hero = 44.0;
+}
+
+/// Tap targets: never smaller than this (accessibility).
+class AppSize {
+  static const minTap = 48.0;
+  static const iconButton = 56.0;
+  static const phoneMaxWidth = 430.0;
+  static const maxTextScale = 1.3;
+}
+
+/// Animation lengths and curves. Keep everything under ~500 ms.
+class AppMotion {
+  static const fast = Duration(milliseconds: 120);
+  static const normal = Duration(milliseconds: 220);
+  static const slow = Duration(milliseconds: 350);
+  static const page = Duration(milliseconds: 280);
+
+  static const standard = Curves.easeOutCubic;
+  static const springy = Curves.easeOutBack;
+}

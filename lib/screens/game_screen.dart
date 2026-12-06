@@ -2,10 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import 'audio.dart';
-import 'data.dart';
+import '../services/audio.dart';
+import '../models/word.dart';
+import '../services/app_state.dart';
 import 'results_screen.dart';
-import 'ui.dart';
+import '../strings.dart';
+import '../theme/app_theme.dart';
+import '../widgets/widgets.dart';
 
 // ============================================================
 // GAME OPTIONS  (the 3 settings the games menu sends in)
@@ -43,7 +46,7 @@ List<Tile> tilesFor(Word word) {
       : parts.length == 5
       ? [3, 1, 4, 0, 2]
       : List.generate(parts.length, (i) => i);
-  const colors = [C.yellow, C.teal, C.pink, C.primary, C.card];
+  const colors = [AppColors.yellow, AppColors.teal, AppColors.pink, AppColors.primary, AppColors.card];
   return [
     for (var i = 0; i < order.length; i++)
       Tile(
@@ -98,6 +101,17 @@ class _GameScreenState extends State<GameScreen> {
     bank = (o.challenge && recorded.isNotEmpty)
         ? [...recorded, ...kWords.take(4)].take(4).toList()
         : [...kWords.take(4), ...app.custom];
+    // "Pangitaa ang Tunog" has no picture, so the child must HEAR the word.
+    if (o.listen) _sayWordSoon();
+  }
+
+  /// Say the current word shortly after the screen shows (never blocks input).
+  void _sayWordSoon() {
+    timers.add(
+      Timer(const Duration(milliseconds: 500), () {
+        if (mounted) speakWord(word);
+      }),
+    );
   }
 
   @override
@@ -156,8 +170,12 @@ class _GameScreenState extends State<GameScreen> {
     }
   }
 
+  bool _finished = false; // stops a double tap from finishing twice
+
   void next() {
+    if (_finished) return;
     if (round == bank.length - 1) {
+      _finished = true;
       app.finish(bank.map((w) => w.id).toList(), o.coop);
       goTo(
         context,
@@ -174,6 +192,7 @@ class _GameScreenState extends State<GameScreen> {
       hint = null;
       retry = null;
     });
+    if (o.listen) _sayWordSoon();
   }
 
   // ---------- screen ----------
@@ -212,14 +231,14 @@ class _GameScreenState extends State<GameScreen> {
         _feedbackRow(),
         if (complete)
           ToyButton(
-            color: C.primary,
+            color: AppColors.primary,
             onTap: next,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text('Padayon!', style: display(24, height: 1.15)),
                 const SizedBox(width: 8),
-                const Icon(Icons.arrow_forward, size: 26, color: C.foreground),
+                const Icon(Icons.arrow_forward, size: 26, color: AppColors.foreground),
               ],
             ),
           ),
@@ -235,9 +254,10 @@ class _GameScreenState extends State<GameScreen> {
         children: [
           ToyButton(
             circle: true,
-            size: 56,
+            size: AppSize.iconButton,
+            semanticLabel: S.close,
             onTap: () => goTo(context, '/games'),
-            child: const Icon(Icons.close, size: 26, color: C.foreground),
+            child: const Icon(Icons.close, size: 26, color: AppColors.foreground),
           ),
           const Spacer(),
           for (var i = 0; i < bank.length; i++) ...[
@@ -247,12 +267,12 @@ class _GameScreenState extends State<GameScreen> {
               height: 16,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                border: Border.all(color: C.foreground, width: 2),
+                border: Border.all(color: AppColors.foreground, width: 2),
                 color: i < round
-                    ? C.teal
+                    ? AppColors.teal
                     : i == round
-                    ? C.yellow
-                    : C.card,
+                    ? AppColors.yellow
+                    : AppColors.card,
               ),
             ),
           ],
@@ -262,23 +282,21 @@ class _GameScreenState extends State<GameScreen> {
   }
 
   Widget _familyStrip(bool parentTurn) {
-    return Container(
+    return SoftPanel(
+      color: AppColors.accent,
+      radius: AppRadius.sm + 2,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-      decoration: BoxDecoration(
-        color: C.accent,
-        borderRadius: BorderRadius.circular(16),
-      ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          const Icon(Icons.people_outline, size: 20, color: C.foreground),
+          const Icon(Icons.people_outline, size: 20, color: AppColors.foreground),
           Text(
             parentTurn ? 'Turno sa Ginikanan' : 'Turno ni Ana',
             style: display(16),
           ),
           Row(
             children: [
-              const Icon(Icons.favorite_border, size: 16, color: C.foreground),
+              const Icon(Icons.favorite_border, size: 16, color: AppColors.foreground),
               const SizedBox(width: 4),
               Text('${app.familyStars}', style: display(16)),
             ],
@@ -292,24 +310,21 @@ class _GameScreenState extends State<GameScreen> {
     return ToyButton(
       circle: true,
       size: size,
-      color: C.teal,
+      semanticLabel: S.playSound,
+      color: AppColors.teal,
       onTap: () => speakWord(w),
       child: Icon(
         Icons.volume_up_outlined,
         size: size > 60 ? 40 : 26,
-        color: C.foreground,
+        color: AppColors.foreground,
       ),
     );
   }
 
   Widget _picturePanel(Word w) {
     final audioOnly = prompt == 'audio';
-    return Container(
+    return SoftPanel(
       constraints: const BoxConstraints(minHeight: 150),
-      decoration: BoxDecoration(
-        color: C.secondary,
-        borderRadius: BorderRadius.circular(30),
-      ),
       child: Stack(
         alignment: Alignment.center,
         children: [
@@ -340,7 +355,7 @@ class _GameScreenState extends State<GameScreen> {
     Widget mode(String key, IconData icon, String label, {bool say = false}) {
       return Expanded(
         child: ToyButton(
-          color: prompt == key ? C.yellow : C.card,
+          color: prompt == key ? AppColors.yellow : AppColors.card,
           radius: 18,
           minHeight: 56,
           borderWidth: 2,
@@ -353,7 +368,7 @@ class _GameScreenState extends State<GameScreen> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: 18, color: C.foreground),
+              Icon(icon, size: 18, color: AppColors.foreground),
               const SizedBox(width: 4),
               Text(label, style: body(12, weight: FontWeight.w700)),
             ],
@@ -416,15 +431,15 @@ class _GameScreenState extends State<GameScreen> {
               height: height,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: part != null ? C.teal : (over ? C.accent : C.card),
+                color: part != null ? AppColors.teal : (over ? AppColors.accent : AppColors.card),
                 borderRadius: BorderRadius.circular(26),
                 border: part != null
-                    ? Border.all(color: C.foreground, width: 3)
+                    ? Border.all(color: AppColors.foreground, width: 3)
                     : null,
                 boxShadow: part != null
                     ? const [
                         BoxShadow(
-                          color: C.foreground,
+                          color: AppColors.foreground,
                           offset: Offset(0, 6),
                           blurRadius: 0,
                         ),
@@ -450,7 +465,7 @@ class _GameScreenState extends State<GameScreen> {
                     .join(' · '),
           style: complete
               ? display(44, height: 1)
-              : display(22, color: C.muted),
+              : display(22, color: AppColors.muted),
         ),
       ),
     );
@@ -460,7 +475,7 @@ class _GameScreenState extends State<GameScreen> {
     return SizedBox(
       width: width,
       child: ToyButton(
-        color: retry == t.id ? C.pink : t.color,
+        color: retry == t.id ? AppColors.pink : t.color,
         radius: 23,
         minHeight: 74,
         padding: const EdgeInsets.all(6),
@@ -487,7 +502,7 @@ class _GameScreenState extends State<GameScreen> {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(26),
           boxShadow: const [
-            BoxShadow(color: C.yellow, spreadRadius: 5, blurRadius: 0),
+            BoxShadow(color: AppColors.yellow, spreadRadius: 5, blurRadius: 0),
           ],
         ),
         child: face,
@@ -518,39 +533,38 @@ class _GameScreenState extends State<GameScreen> {
         ? 'Sulayi pag-usab'
         : 'Ihiusa nato!';
     final bannerColor = feedback == 'correct'
-        ? C.accent
+        ? AppColors.accent
         : feedback == 'retry'
-        ? const Color(0xFFFFCAB8)
-        : C.secondary;
+        ? AppColors.blush
+        : AppColors.secondary;
     return Row(
       children: [
         Expanded(
-          child: Container(
+          child: ToySurface(
+            color: bannerColor,
+            radius: AppRadius.lg,
+            depth: AppShadow.medium,
             constraints: const BoxConstraints(minHeight: 74),
             padding: const EdgeInsets.all(7),
-            decoration: BoxDecoration(
-              color: bannerColor,
-              borderRadius: BorderRadius.circular(26),
-              border: Border.all(color: C.foreground, width: 3),
-              boxShadow: const [
-                BoxShadow(
-                  color: C.foreground,
-                  offset: Offset(0, 5),
-                  blurRadius: 0,
-                ),
-              ],
-            ),
             child: Row(
               children: [
-                const Mascot(width: 55, height: 58),
+                Mascot(
+                  width: 55,
+                  height: 58,
+                  mood: feedback == 'correct'
+                      ? MascotMood.happy
+                      : feedback == 'retry'
+                      ? MascotMood.thinking
+                      : MascotMood.idle,
+                ),
                 const SizedBox(width: 7),
                 Expanded(
                   child: Text(message, style: display(20, height: 1.15)),
                 ),
                 if (feedback == 'correct')
-                  const Icon(Icons.check, size: 22, color: C.foreground),
+                  const Icon(Icons.check, size: 22, color: AppColors.foreground),
                 if (feedback == 'retry')
-                  const Icon(Icons.repeat, size: 22, color: C.foreground),
+                  const Icon(Icons.repeat, size: 22, color: AppColors.foreground),
               ],
             ),
           ),
@@ -559,13 +573,14 @@ class _GameScreenState extends State<GameScreen> {
           const SizedBox(width: 9),
           ToyButton(
             circle: true,
-            size: 56,
-            color: C.yellow,
+            size: AppSize.iconButton,
+            semanticLabel: S.hint,
+            color: AppColors.yellow,
             onTap: showHint,
             child: const Icon(
               Icons.lightbulb_outline,
               size: 26,
-              color: C.foreground,
+              color: AppColors.foreground,
             ),
           ),
         ],
@@ -589,7 +604,7 @@ class _GameScreenState extends State<GameScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 22, color: C.foreground),
+            Icon(icon, size: 22, color: AppColors.foreground),
             const SizedBox(height: 3),
             Text(label, style: display(14, height: 1.1)),
           ],
@@ -606,7 +621,7 @@ class _GameScreenState extends State<GameScreen> {
         const SizedBox(height: 14),
         Row(
           children: [
-            const Icon(Icons.people_outline, size: 24, color: C.foreground),
+            const Icon(Icons.people_outline, size: 24, color: AppColors.foreground),
             const SizedBox(width: 8),
             Text('Tabang sa Ginikanan', style: display(22, height: 1.2)),
           ],
@@ -614,107 +629,53 @@ class _GameScreenState extends State<GameScreen> {
         const SizedBox(height: 12),
         Row(
           children: [
-            _helpButton(Icons.lightbulb_outline, 'Tabang', C.yellow, showHint),
+            _helpButton(Icons.lightbulb_outline, 'Tabang', AppColors.yellow, showHint),
             const SizedBox(width: 8),
             _helpButton(
               Icons.mic_none,
               'Imong tingog',
-              C.card,
-              () => comingSoon(context, 'Recording'),
+              AppColors.card,
+              () => comingSoon(context),
             ),
             const SizedBox(width: 8),
             _helpButton(
               Icons.menu_book_outlined,
               'Basaha kini',
-              C.teal,
+              AppColors.teal,
               () => speakWord(w),
             ),
           ],
         ),
         const SizedBox(height: 10),
-        SizedBox(
-          height: 48,
-          child: Row(
-            children: [
-              SizedBox(
-                width: 24,
-                height: 24,
-                child: Checkbox(
-                  value: turns,
-                  activeColor: C.teal,
-                  side: const BorderSide(color: C.foreground, width: 2),
-                  onChanged: (v) => setState(() {
-                    turns = v ?? false;
-                    parentFirst = false;
-                  }),
+        // The whole row is tappable (not just the tiny box) so it is easy to hit.
+        Semantics(
+          checked: turns,
+          label: 'Magpulipuli ta og turno',
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => setState(() {
+              turns = !turns;
+              parentFirst = false;
+            }),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: AppSize.minTap),
+              child: ExcludeSemantics(
+                child: Row(
+                  children: [
+                    IgnorePointer(
+                      child: Checkbox(value: turns, onChanged: (_) {}),
+                    ),
+                    const SizedBox(width: AppSpace.xs),
+                    Expanded(
+                      child: Text('Magpulipuli ta og turno', style: body(13)),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(width: 9),
-              Text('Magpulipuli ta og turno', style: body(13)),
-            ],
+            ),
           ),
         ),
       ],
-    );
-  }
-}
-
-// ============================================================
-// CONFETTI  (shown when a word is finished)
-// ============================================================
-class Confetti extends StatefulWidget {
-  const Confetti({super.key});
-
-  @override
-  State<Confetti> createState() => _ConfettiState();
-}
-
-class _ConfettiState extends State<Confetti>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 2800),
-  )..forward();
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, box) {
-        return AnimatedBuilder(
-          animation: _c,
-          builder: (context, _) {
-            final secs = _c.value * 2.8;
-            return Stack(
-              children: [
-                for (var i = 0; i < 21; i++)
-                  _piece(i, secs, box.maxWidth, box.maxHeight),
-              ],
-            );
-          },
-        );
-      },
-    );
-  }
-
-  Widget _piece(int i, double secs, double width, double height) {
-    final t = ((secs - i * 0.035) / 2.0).clamp(0.0, 1.0).toDouble();
-    final color = i % 3 == 0 ? C.teal : (i % 3 == 1 ? C.yellow : C.primary);
-    return Positioned(
-      left: width * (i * 4.7 / 100),
-      top: 120 + t * (height - 260).clamp(100.0, 2000.0),
-      child: Opacity(
-        opacity: (1 - t * t).clamp(0.0, 1.0).toDouble(),
-        child: Transform.rotate(
-          angle: 0.44 + t * 5.5,
-          child: Container(width: 9, height: 15, color: color),
-        ),
-      ),
     );
   }
 }

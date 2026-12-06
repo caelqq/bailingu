@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 
-import 'data.dart';
-import 'ui.dart';
+import '../services/app_state.dart';
+import '../theme/app_theme.dart';
+import '../widgets/widgets.dart';
 
 // ============================================================
 // HOME SCREEN  ("Atong panaw")
@@ -20,24 +21,45 @@ class HomeScreen extends StatelessWidget {
           gap: 18,
           children: [
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
+                const BrandLogo(size: 44),
+                const SizedBox(width: AppSpace.sm),
+                Expanded(
+                  child: Text(
+                    'Basahay',
+                    style: display(AppText.title),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
                 StarPill(count: app.stars),
-                const Mascot(),
               ],
             ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Text('Atong panaw', style: display(31, height: 1.12)),
-                const SizedBox(height: 6),
-                ModeChip(text: modeLabel),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          'Atong panaw',
+                          style: display(31, height: 1.12),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      ModeChip(text: modeLabel),
+                    ],
+                  ),
+                ),
+                const Mascot(),
               ],
             ),
             _buildMap(context),
             const SizedBox(height: 4),
             ToyButton(
-              color: app.family ? C.primary : C.card,
+              color: app.family ? AppColors.primary : AppColors.card,
               onTap: () => app.setFamily(!app.family),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -45,7 +67,7 @@ class HomeScreen extends StatelessWidget {
                   const Icon(
                     Icons.people_outline,
                     size: 26,
-                    color: C.foreground,
+                    color: AppColors.foreground,
                   ),
                   const SizedBox(width: 8),
                   Text(modeLabel, style: display(24, height: 1.15)),
@@ -60,18 +82,13 @@ class HomeScreen extends StatelessWidget {
 
   /// The green learning map with the yellow road and 5 stops.
   Widget _buildMap(BuildContext context) {
-    return Container(
+    return SizedBox(
       height: 460,
-      decoration: BoxDecoration(
-        color: C.green,
-        borderRadius: BorderRadius.circular(42),
-        border: Border.all(color: C.foreground, width: 3),
-        boxShadow: const [
-          BoxShadow(color: C.foreground, offset: Offset(0, 6), blurRadius: 0),
-        ],
-      ),
+      child: ToySurface(
+      color: AppColors.green,
+      radius: AppRadius.xxl,
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(39),
+        borderRadius: BorderRadius.circular(AppRadius.xxl - AppBorder.normal),
         child: Stack(
           children: [
             Positioned.fill(child: CustomPaint(painter: RoadPainter())),
@@ -81,7 +98,7 @@ class HomeScreen extends StatelessWidget {
               child: Icon(
                 Icons.auto_awesome_outlined,
                 size: 20,
-                color: Color(0xFF8DA68C),
+                color: AppColors.mapDecor,
               ),
             ),
             const Positioned(
@@ -90,7 +107,7 @@ class HomeScreen extends StatelessWidget {
               child: Icon(
                 Icons.star_border_rounded,
                 size: 24,
-                color: Color(0xFF8DA68C),
+                color: AppColors.mapDecor,
               ),
             ),
 
@@ -101,21 +118,22 @@ class HomeScreen extends StatelessWidget {
               child: MapNode(
                 label: 'Sentence',
                 labelSize: 15,
-                color: C.card,
+                color: AppColors.card,
                 diameter: 68,
                 enabled: false,
+                onLockedTap: () => showToySnack(context, 'Dili pa! Mabuksan kini sa ulahi.'), // REVIEW
                 badgeTop: 39,
                 badge: const NodeBadge(
                   child: Icon(
                     Icons.lock_outline,
                     size: 13,
-                    color: C.foreground,
+                    color: AppColors.foreground,
                   ),
                 ),
                 child: const Icon(
                   Icons.menu_book_outlined,
                   size: 34,
-                  color: C.foreground,
+                  color: AppColors.foreground,
                 ),
               ),
             ),
@@ -126,12 +144,12 @@ class HomeScreen extends StatelessWidget {
               right: 28,
               child: MapNode(
                 label: 'Pulong',
-                color: C.card,
+                color: AppColors.card,
                 onTap: () => goTo(context, '/words'),
                 child: const Icon(
                   Icons.home_outlined,
                   size: 38,
-                  color: C.foreground,
+                  color: AppColors.foreground,
                 ),
               ),
             ),
@@ -142,13 +160,13 @@ class HomeScreen extends StatelessWidget {
               left: 30,
               child: MapNode(
                 label: 'Dula',
-                color: C.teal,
+                color: AppColors.teal,
                 onTap: () => goTo(context, '/games'),
                 badge: NodeBadge(child: _starCount(app.stars)),
                 child: const Icon(
                   Icons.extension_outlined,
                   size: 38,
-                  color: C.foreground,
+                  color: AppColors.foreground,
                 ),
               ),
             ),
@@ -159,8 +177,8 @@ class HomeScreen extends StatelessWidget {
               right: 27,
               child: MapNode(
                 label: 'Silaba',
-                color: C.yellow,
-                onTap: () => comingSoon(context, 'Sound'),
+                color: AppColors.yellow,
+                onTap: () => comingSoon(context),
                 badge: NodeBadge(child: _starCount(12)),
                 child: Text('BA', style: display(30)),
               ),
@@ -172,13 +190,14 @@ class HomeScreen extends StatelessWidget {
               left: 25,
               child: MapNode(
                 label: 'Letra',
-                color: C.primary,
-                onTap: () => comingSoon(context, 'Sound'),
+                color: AppColors.primary,
+                onTap: () => comingSoon(context),
                 child: Text('Aa', style: display(30)),
               ),
             ),
           ],
         ),
+      ),
       ),
     );
   }
@@ -186,7 +205,7 @@ class HomeScreen extends StatelessWidget {
   Widget _starCount(int n) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      const Icon(Icons.star_border_rounded, size: 12, color: C.foreground),
+      const Icon(Icons.star_border_rounded, size: 12, color: AppColors.foreground),
       const SizedBox(width: 2),
       Text('$n', style: display(13)),
     ],
@@ -206,6 +225,7 @@ class MapNode extends StatelessWidget {
     this.badgeTop = 53,
     this.onTap,
     this.enabled = true,
+    this.onLockedTap,
   });
 
   final String label;
@@ -217,6 +237,7 @@ class MapNode extends StatelessWidget {
   final double badgeTop;
   final VoidCallback? onTap;
   final bool enabled;
+  final VoidCallback? onLockedTap; // friendly message when locked
 
   @override
   Widget build(BuildContext context) {
@@ -232,25 +253,17 @@ class MapNode extends StatelessWidget {
                 circle: true,
                 size: diameter,
                 color: color,
-                onTap: enabled ? onTap : null,
+                semanticLabel: enabled ? label : '$label, naka-lock',
+                onTap: enabled ? onTap : onLockedTap,
                 child: child,
               ),
             ),
             const SizedBox(height: 6),
-            Container(
+            ToySurface(
+              radius: AppRadius.md,
+              borderWidth: AppBorder.thin,
+              depth: AppShadow.tiny,
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 1),
-              decoration: BoxDecoration(
-                color: C.card,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: C.foreground, width: 2),
-                boxShadow: const [
-                  BoxShadow(
-                    color: C.foreground,
-                    offset: Offset(0, 3),
-                    blurRadius: 0,
-                  ),
-                ],
-              ),
               child: Text(label, style: display(labelSize)),
             ),
           ],
@@ -268,14 +281,13 @@ class NodeBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return ToySurface(
+      color: AppColors.yellow,
+      radius: AppRadius.sm,
+      borderWidth: AppBorder.thin,
+      depth: 0,
       constraints: const BoxConstraints(minWidth: 29, minHeight: 29),
       padding: const EdgeInsets.symmetric(horizontal: 4),
-      decoration: BoxDecoration(
-        color: C.yellow,
-        borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: C.foreground, width: 2),
-      ),
       child: Center(widthFactor: 1, heightFactor: 1, child: child),
     );
   }
@@ -313,14 +325,14 @@ class RoadPainter extends CustomPainter {
     canvas.drawPath(
       path,
       Paint()
-        ..color = C.yellow
+        ..color = AppColors.yellow
         ..style = PaintingStyle.stroke
         ..strokeWidth = 30
         ..strokeJoin = StrokeJoin.round,
     );
 
     final dashPaint = Paint()
-      ..color = C.background
+      ..color = AppColors.background
       ..style = PaintingStyle.stroke
       ..strokeWidth = 4;
     for (final metric in path.computeMetrics()) {

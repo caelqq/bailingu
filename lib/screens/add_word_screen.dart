@@ -1,12 +1,14 @@
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+
 import 'package:image_picker/image_picker.dart';
 
-import 'audio.dart';
-import 'data.dart';
-import 'ui.dart';
+import '../services/audio.dart';
+import '../models/word.dart';
+import '../services/app_state.dart';
+import '../strings.dart';
+import '../theme/app_theme.dart';
+import '../widgets/widgets.dart';
 
 // ============================================================
 // ADD WORD SCREEN  ("Bag-ong Pulong")
@@ -162,14 +164,14 @@ class _AddWordScreenState extends State<AddWordScreen> {
           full
               ? 'Puno na: $maxCustomWords sa $maxCustomWords'
               : 'Nahabilin: $left sa $maxCustomWords',
-          style: body(14, color: C.muted),
+          style: body(14, color: AppColors.muted),
         ),
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('Atong pulong', style: display(18)),
             const SizedBox(height: 8),
-            _ToyInput(
+            ToyInput(
               controller: _text,
               hint: 'Pananglitan: iring',
               onChanged: _onWordChanged,
@@ -191,7 +193,7 @@ class _AddWordScreenState extends State<AddWordScreen> {
           children: [
             Text('Usba ang mga silaba', style: display(18)),
             const SizedBox(height: 8),
-            _ToyInput(
+            ToyInput(
               controller: _split,
               hint: 'i · ring',
               fontSize: 24,
@@ -200,31 +202,30 @@ class _AddWordScreenState extends State<AddWordScreen> {
             const SizedBox(height: 6),
             Text(
               'Gamita ang space o dash (-) sa taliwala sa silaba. 2 hangtod 4 ra.',
-              style: body(12, color: C.muted, weight: FontWeight.w600),
+              style: body(12, color: AppColors.muted, weight: FontWeight.w600),
             ),
           ],
         ),
         _recordArea(),
         _photoArea(),
         if (message.isNotEmpty)
-          Container(
+          ToySurface(
+            color: AppColors.blush,
+            radius: AppRadius.sm + 2,
+            depth: 0,
+            borderWidth: AppBorder.thin,
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: BoxDecoration(
-              color: const Color(0xFFFFCAB8),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: C.foreground, width: 2),
-            ),
             child: Text(message, style: body(14)),
           ),
         Opacity(
           opacity: full ? 0.45 : 1,
           child: ToyButton(
-            color: C.teal,
+            color: AppColors.teal,
             onTap: _save,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(Icons.check, size: 26, color: C.foreground),
+                const Icon(Icons.check, size: 26, color: AppColors.foreground),
                 const SizedBox(width: 8),
                 Text('I-save', style: display(26, height: 1.15)),
               ],
@@ -251,12 +252,12 @@ class _AddWordScreenState extends State<AddWordScreen> {
         ToyButton(
           circle: true,
           size: 90,
-          color: _recording ? C.primary : C.pink,
+          color: _recording ? AppColors.primary : AppColors.pink,
           onTap: _toggleRecord,
           child: Icon(
             _recording ? Icons.stop_rounded : Icons.mic_none,
             size: 40,
-            color: C.foreground,
+            color: AppColors.foreground,
           ),
         ),
         const SizedBox(height: 12),
@@ -272,7 +273,7 @@ class _AddWordScreenState extends State<AddWordScreen> {
                   width: 6,
                   height: bars[i],
                   decoration: BoxDecoration(
-                    color: active ? C.teal : C.secondary,
+                    color: active ? AppColors.teal : AppColors.secondary,
                     borderRadius: BorderRadius.circular(10),
                   ),
                 ),
@@ -284,7 +285,7 @@ class _AddWordScreenState extends State<AddWordScreen> {
         Text(
           status,
           textAlign: TextAlign.center,
-          style: body(13, color: C.muted, weight: FontWeight.w700),
+          style: body(13, color: AppColors.muted, weight: FontWeight.w700),
         ),
         if (recordMessage.isNotEmpty) ...[
           const SizedBox(height: 6),
@@ -293,7 +294,7 @@ class _AddWordScreenState extends State<AddWordScreen> {
         if (_audioPath != null && !_recording) ...[
           const SizedBox(height: 12),
           ToyButton(
-            color: C.teal,
+            color: AppColors.teal,
             onTap: () => playRecording(_audioPath!),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -301,7 +302,7 @@ class _AddWordScreenState extends State<AddWordScreen> {
                 const Icon(
                   Icons.volume_up_outlined,
                   size: 24,
-                  color: C.foreground,
+                  color: AppColors.foreground,
                 ),
                 const SizedBox(width: 8),
                 Text('Paminawa', style: display(20, height: 1.15)),
@@ -336,29 +337,9 @@ class _AddWordScreenState extends State<AddWordScreen> {
                 Positioned(
                   top: 0,
                   right: 0,
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
+                  child: RemoveDot(
                     onTap: () => setState(() => _photo = null),
-                    child: SizedBox(
-                      width: 42,
-                      height: 42,
-                      child: Center(
-                        child: Container(
-                          width: 30,
-                          height: 30,
-                          decoration: BoxDecoration(
-                            color: C.pink,
-                            shape: BoxShape.circle,
-                            border: Border.all(color: C.foreground, width: 3),
-                          ),
-                          child: const Icon(
-                            Icons.close,
-                            size: 16,
-                            color: C.foreground,
-                          ),
-                        ),
-                      ),
-                    ),
+                    label: S.removePhoto,
                   ),
                 ),
               ],
@@ -380,7 +361,7 @@ class _AddWordScreenState extends State<AddWordScreen> {
                   const Icon(
                     Icons.photo_camera_outlined,
                     size: 26,
-                    color: C.foreground,
+                    color: AppColors.foreground,
                   ),
                   const SizedBox(width: 8),
                   Text(
@@ -393,52 +374,6 @@ class _AddWordScreenState extends State<AddWordScreen> {
           ),
         ),
       ],
-    );
-  }
-}
-
-/// The big rounded text box used on this screen.
-class _ToyInput extends StatelessWidget {
-  const _ToyInput({
-    required this.controller,
-    required this.hint,
-    this.onChanged,
-    this.formatters,
-    this.fontSize = 28,
-  });
-  final TextEditingController controller;
-  final String hint;
-  final ValueChanged<String>? onChanged;
-  final List<TextInputFormatter>? formatters;
-  final double fontSize;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: C.card,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: C.foreground, width: 3),
-        boxShadow: const [
-          BoxShadow(color: C.foreground, offset: Offset(0, 5), blurRadius: 0),
-        ],
-      ),
-      child: TextField(
-        controller: controller,
-        onChanged: onChanged,
-        inputFormatters: formatters,
-        cursorColor: C.foreground,
-        style: display(fontSize),
-        decoration: InputDecoration(
-          hintText: hint,
-          hintStyle: display(fontSize, color: const Color(0x80454D68)),
-          border: InputBorder.none,
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 17,
-            vertical: 14,
-          ),
-        ),
-      ),
     );
   }
 }

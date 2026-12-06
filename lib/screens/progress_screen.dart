@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 
-import 'data.dart';
-import 'ui.dart';
+import '../services/app_state.dart';
+import '../theme/app_theme.dart';
+import '../widgets/widgets.dart';
 
 // ============================================================
 // PROGRESS SCREEN  ("Progreso ni Ana")
@@ -28,7 +29,7 @@ class ProgressScreen extends StatelessWidget {
           gap: 20,
           children: [
             const ScreenHeader(title: 'Progreso ni Ana', backRoute: '/'),
-            const ModeChip(text: 'Family Bonding Mode'),
+            const ModeChip(text: 'Uban sa Ginikanan'),
 
             // current stage
             ToyCard(
@@ -37,16 +38,16 @@ class ProgressScreen extends StatelessWidget {
                 children: [
                   Text(
                     'KARON NGA STAGE',
-                    style: body(14, color: C.muted, weight: FontWeight.w600),
+                    style: body(14, color: AppColors.muted, weight: FontWeight.w600),
                   ),
                   Text('2 · Silaba', style: display(21, height: 1.2)),
                   const SizedBox(height: 14),
                   Container(
                     height: 20,
                     decoration: BoxDecoration(
-                      color: C.secondary,
+                      color: AppColors.secondary,
                       borderRadius: BorderRadius.circular(15),
-                      border: Border.all(color: C.foreground, width: 3),
+                      border: Border.all(color: AppColors.foreground, width: 3),
                     ),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(12),
@@ -54,7 +55,7 @@ class ProgressScreen extends StatelessWidget {
                         alignment: Alignment.centerLeft,
                         child: FractionallySizedBox(
                           widthFactor: 0.55,
-                          child: Container(color: C.teal),
+                          child: Container(color: AppColors.teal),
                         ),
                       ),
                     ),
@@ -71,7 +72,7 @@ class ProgressScreen extends StatelessWidget {
                   children: [
                     Expanded(
                       child: StatCard(
-                        color: C.yellow,
+                        color: AppColors.yellow,
                         title: 'Mga Bitoon',
                         value: '${app.stars}',
                         withStar: true,
@@ -80,7 +81,7 @@ class ProgressScreen extends StatelessWidget {
                     const SizedBox(width: 17),
                     Expanded(
                       child: StatCard(
-                        color: C.green,
+                        color: AppColors.green,
                         title: 'Pulong karong semana',
                         value: '$weekWords',
                       ),
@@ -93,7 +94,7 @@ class ProgressScreen extends StatelessWidget {
                   children: [
                     Expanded(
                       child: StatCard(
-                        color: C.accent,
+                        color: AppColors.accent,
                         title: 'Mga Pulong nga Nabuhat',
                         value: '${app.built.length}',
                       ),
@@ -101,7 +102,7 @@ class ProgressScreen extends StatelessWidget {
                     const SizedBox(width: 17),
                     Expanded(
                       child: StatCard(
-                        color: const Color(0xFFFFC5B3),
+                        color: AppColors.blushDeep,
                         title: 'Dula karong semana',
                         value: '${week.length}',
                       ),
@@ -121,7 +122,7 @@ class ProgressScreen extends StatelessWidget {
                   if (topStruggles.isEmpty)
                     Text(
                       'Wala pay lisod nga silaba.',
-                      style: body(14, color: C.muted, weight: FontWeight.w600),
+                      style: body(14, color: AppColors.muted, weight: FontWeight.w600),
                     )
                   else
                     Wrap(
@@ -129,15 +130,14 @@ class ProgressScreen extends StatelessWidget {
                       runSpacing: 9,
                       children: [
                         for (final s in topStruggles)
-                          Container(
+                          ToySurface(
+                            color: AppColors.pink,
+                            radius: AppRadius.sm,
+                            borderWidth: AppBorder.thin,
+                            depth: 0,
                             padding: const EdgeInsets.symmetric(
                               horizontal: 15,
                               vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: C.pink,
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: C.foreground, width: 2),
                             ),
                             child: Text(s.key, style: display(22)),
                           ),
@@ -149,7 +149,7 @@ class ProgressScreen extends StatelessWidget {
 
             // together card
             ToyCard(
-              color: C.green,
+              color: AppColors.green,
               radius: 28,
               padding: const EdgeInsets.all(15),
               child: Row(
@@ -157,7 +157,7 @@ class ProgressScreen extends StatelessWidget {
                   const Icon(
                     Icons.people_outline,
                     size: 37,
-                    color: C.foreground,
+                    color: AppColors.foreground,
                   ),
                   const SizedBox(width: 15),
                   Expanded(
@@ -244,7 +244,7 @@ class StatCard extends StatelessWidget {
             Row(
               children: [
                 if (withStar) ...[
-                  const Icon(Icons.star_rounded, size: 30, color: C.foreground),
+                  const Icon(Icons.star_rounded, size: 30, color: AppColors.foreground),
                   const SizedBox(width: 6),
                 ],
                 Text(value, style: display(40, height: 1.1)),
@@ -269,13 +269,13 @@ class _Sticker extends StatelessWidget {
       height: 56,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: unlocked ? C.yellow : C.secondary,
-        border: Border.all(color: C.foreground, width: 2),
+        color: unlocked ? AppColors.yellow : AppColors.secondary,
+        border: Border.all(color: AppColors.foreground, width: 2),
       ),
       child: Icon(
         unlocked ? icon : Icons.lock_outline,
         size: unlocked ? 28 : 20,
-        color: unlocked ? C.foreground : C.muted,
+        color: unlocked ? AppColors.foreground : AppColors.muted,
       ),
     );
   }
