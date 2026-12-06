@@ -30,6 +30,50 @@ class AppColors {
   /// Faint decorations on the green map.
   static const mapDecor = Color(0xFF8DA68C);
   static const hint = Color(0x80454D68); // placeholder text
+
+  // ---- Scenery ("Philippine forest at golden hour") ----
+  static const skyTop = Color(0xFFFFE9A8); // warm gold
+  static const skyMid = Color(0xFFFFF4D6);
+  static const skyLow = Color(0xFFE4F3D2);
+  static const hillFar = Color(0xFFCFE8B8);
+  static const hillMid = Color(0xFFA9D68E);
+  static const hillNear = Color(0xFF7FC27A);
+  static const leafDark = Color(0xFF2F8F6B);
+  static const forestDeep = Color(0xFF1E5A4A); // desktop backdrop
+  static const forestNight = Color(0xFF123A33);
+  static const trunk = Color(0xFF9A5B33);
+  static const sun = Color(0xFFFFD25A);
+  static const flame = Color(0xFFFF6B2C);
+  static const wood = Color(0xFFE9A85B);
+  static const woodDark = Color(0xFFB9763A);
+}
+
+/// Gradients used by glossy toy parts.
+class AppGradients {
+  /// A soft top-light gradient for any base color (glossy toy look).
+  static LinearGradient gloss(Color base) => LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [
+      Color.lerp(base, const Color(0xFFFFFFFF), 0.28)!,
+      base,
+      Color.lerp(base, const Color(0xFF000000), 0.07)!,
+    ],
+    stops: const [0, 0.45, 1],
+  );
+
+  static const sky = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [AppColors.skyTop, AppColors.skyMid, AppColors.skyLow],
+    stops: [0, 0.45, 1],
+  );
+
+  static const forest = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [AppColors.forestDeep, AppColors.forestNight],
+  );
 }
 
 /// Spacing scale: 4 / 8 / 12 / 16 / 24 / 32 (+ two layout numbers).
@@ -98,6 +142,9 @@ class AppSize {
   static const iconButton = 56.0;
   static const phoneMaxWidth = 430.0;
   static const maxTextScale = 1.3;
+
+  /// Space at the bottom of tab screens so content clears the floating menu.
+  static const navClearance = 116.0;
 }
 
 /// Animation lengths and curves. Keep everything under ~500 ms.
@@ -106,6 +153,9 @@ class AppMotion {
   static const normal = Duration(milliseconds: 220);
   static const slow = Duration(milliseconds: 350);
   static const page = Duration(milliseconds: 280);
+
+  static const entrance = Duration(milliseconds: 420);
+  static const stagger = Duration(milliseconds: 70);
 
   static const standard = Curves.easeOutCubic;
   static const springy = Curves.easeOutBack;

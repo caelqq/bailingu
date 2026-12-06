@@ -86,3 +86,13 @@ Stage 5 finishes that pass.
 ## Testing note
 `flutter test` uses a very wide placeholder font, so overflow checks there are not reliable.
 Check layouts in a browser instead (`flutter run -d web-server`).
+
+## Stage A: redesign (what changed)
+- **Scenery**: `widgets/scenery.dart` paints the golden-hour forest (sky, hills, trees, clouds, fireflies). Slow and still when "reduce motion" is on.
+- **Tarsier drawn in code** (`widgets/mascot.dart`): blinks, looks around, wiggles ears, cheers, thinks, gets sleepy. The PNG is only used for the app icon.
+- **Tab shell** (`screens/main_shell.dart`): the four tabs live in one shell with a floating pill menu. Other screens (game, results, add word) are separate pages.
+- **Home map**: illustrated path with 5 landmarks (`widgets/landmarks.dart`). The tarsier hops to the stop you tap. Letra and Silaba say "hapit na" until Stage D. Sentence stays locked.
+- **Real data**: stars start at 0; the results screen shows "new words" and the family badge only when true; progress screen uses real sessions (streak, weekly bars, strong and hard syllables). Until Stage B saves data, all of it resets on refresh.
+- **Words** is a sticker book (collected vs locked). **Games** explains the family games in solo mode instead of hiding them.
+- **Screenshots**: `tools/screenshots.sh` (see `docs/screens/`). Build with `--dart-define=SHOTS=true` to enable test links such as `/#/game?coop=1&fill=1` and `/#/progress?demo=1`. Normal builds ignore these.
+- `tools/serve.ps1` serves `build/web` on port 8765 for the screenshots.

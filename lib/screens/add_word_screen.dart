@@ -30,6 +30,7 @@ class _AddWordScreenState extends State<AddWordScreen> {
   String? _audioPath; // where the recorded voice is
   String recordMessage = '';
   Uint8List? _photo; // the photo the family picked
+  bool _photoLoading = false;
 
   bool get full => app.custom.length >= maxCustomWords;
 
@@ -76,6 +77,7 @@ class _AddWordScreenState extends State<AddWordScreen> {
   // ---------- photo ----------
 
   Future<void> _pickPhoto() async {
+    setState(() => _photoLoading = true);
     try {
       final file = await ImagePicker().pickImage(
         source: ImageSource.gallery,
@@ -96,6 +98,8 @@ class _AddWordScreenState extends State<AddWordScreen> {
       });
     } catch (_) {
       if (mounted) setState(() => message = 'Dili ma-abli ang litrato.');
+    } finally {
+      if (mounted) setState(() => _photoLoading = false);
     }
   }
 
@@ -156,58 +160,104 @@ class _AddWordScreenState extends State<AddWordScreen> {
   @override
   Widget build(BuildContext context) {
     final left = maxCustomWords - app.custom.length;
+    final parts = _split.text
+        .split(RegExp(r'[·.\-\s]+'))
+        .where((p) => p.isNotEmpty)
+        .toList();
     return ScreenScaffold(
-      gap: 16,
+      gap: AppSpace.lg,
       children: [
         const ScreenHeader(title: 'Bag-ong Pulong', backRoute: '/words'),
         Text(
           full
               ? 'Puno na: $maxCustomWords sa $maxCustomWords'
               : 'Nahabilin: $left sa $maxCustomWords',
-          style: body(14, color: AppColors.muted),
+          style: body(AppText.small, color: AppColors.muted),
         ),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Atong pulong', style: display(18)),
-            const SizedBox(height: 8),
-            ToyInput(
-              controller: _text,
-              hint: 'Pananglitan: iring',
-              onChanged: _onWordChanged,
-              formatters: [
-                FilteringTextInputFormatter.allow(RegExp(r'[a-zA-ZñÑ]')),
-                LengthLimitingTextInputFormatter(20),
-              ],
-            ),
-          ],
+        _step(
+          1,
+          'Atong pulong',
+          ToyInput(
+            controller: _text,
+            hint: 'Pananglitan: iring',
+            onChanged: _onWordChanged,
+            formatters: [
+              FilteringTextInputFormatter.allow(RegExp(r'[a-zA-ZñÑ]')),
+              LengthLimitingTextInputFormatter(20),
+            ],
+          ),
         ),
-        Text(
-          _text.text.trim().isEmpty
-              ? 'Mga silaba'
-              : '${_text.text.trim().toLowerCase()} → ${_split.text}',
-          style: display(19),
+        _step(
+          2,
+          'Mga silaba',
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // live preview: one colored block per syllable
+              SizedBox(
+                height: 64,
+                child: parts.isEmpty
+                    ? Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          'Makita dinhi ang mga silaba',
+                          style: body(
+                            AppText.small,
+                            color: AppColors.muted,
+                            weight: FontWeight.w700,
+                          ),
+                        ),
+                      )
+                    : ListView(
+                        scrollDirection: Axis.horizontal,
+                        children: [
+                          for (var i = 0; i < parts.length; i++)
+                            Padding(
+                              padding: const EdgeInsets.only(right: 8, bottom: 6),
+                              child: ToySurface(
+                                color: const [
+                                  AppColors.yellow,
+                                  AppColors.teal,
+                                  AppColors.pink,
+                                  AppColors.primary,
+                                ][i % 4],
+                                radius: AppRadius.md,
+                                depth: AppShadow.tiny,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 4,
+                                ),
+                                child: Text(
+                                  parts[i],
+                                  style: display(AppText.heading),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+              ),
+              const SizedBox(height: AppSpace.sm),
+              ToyInput(
+                controller: _split,
+                hint: 'i · ring',
+                fontSize: 24,
+                semanticLabel: 'Usba ang mga silaba',
+                onChanged: (_) => setState(() => message = ''),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Usba kung dili husto. Gamita ang space o dash (-) sa taliwala sa silaba. 2 hangtod 4 ra.',
+                style: body(
+                  AppText.caption,
+                  color: AppColors.muted,
+                  weight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
         ),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Usba ang mga silaba', style: display(18)),
-            const SizedBox(height: 8),
-            ToyInput(
-              controller: _split,
-              hint: 'i · ring',
-              fontSize: 24,
-              onChanged: (_) => setState(() => message = ''),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'Gamita ang space o dash (-) sa taliwala sa silaba. 2 hangtod 4 ra.',
-              style: body(12, color: AppColors.muted, weight: FontWeight.w600),
-            ),
-          ],
-        ),
-        _recordArea(),
-        _photoArea(),
+        _step(3, 'Imong tingog', _recordArea(), optional: true),
+        _step(4, 'Litrato', _photoArea(), optional: true),
         if (message.isNotEmpty)
           ToySurface(
             color: AppColors.blush,
@@ -215,7 +265,17 @@ class _AddWordScreenState extends State<AddWordScreen> {
             depth: 0,
             borderWidth: AppBorder.thin,
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            child: Text(message, style: body(14)),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.info_rounded,
+                  size: 22,
+                  color: AppColors.foreground,
+                ),
+                const SizedBox(width: 8),
+                Expanded(child: Text(message, style: body(AppText.small))),
+              ],
+            ),
           ),
         Opacity(
           opacity: full ? 0.45 : 1,
@@ -225,15 +285,55 @@ class _AddWordScreenState extends State<AddWordScreen> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(Icons.check, size: 26, color: AppColors.foreground),
+                const Icon(
+                  Icons.check_rounded,
+                  size: 30,
+                  color: AppColors.foreground,
+                ),
                 const SizedBox(width: 8),
-                Text('I-save', style: display(26, height: 1.15)),
+                Text('I-save', style: display(AppText.heading, height: 1.15)),
               ],
             ),
           ),
         ),
         const DeviceNote(),
       ],
+    );
+  }
+
+  /// A numbered card for one step of adding a word.
+  Widget _step(int n, String title, Widget child, {bool optional = false}) {
+    return ToyCard(
+      radius: AppRadius.xl,
+      padding: const EdgeInsets.all(AppSpace.lg),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              ToySurface(
+                color: AppColors.primary,
+                radius: AppRadius.pill,
+                depth: 0,
+                borderWidth: AppBorder.thin,
+                constraints: const BoxConstraints.tightFor(width: 32, height: 32),
+                child: Center(child: Text('$n', style: display(AppText.normal))),
+              ),
+              const SizedBox(width: AppSpace.sm),
+              Text(title, style: display(AppText.large)),
+              if (optional) ...[
+                const SizedBox(width: AppSpace.sm),
+                Text(
+                  '(optional)',
+                  style: body(AppText.caption, color: AppColors.muted),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: AppSpace.md),
+          child,
+        ],
+      ),
     );
   }
 
@@ -245,19 +345,23 @@ class _AddWordScreenState extends State<AddWordScreen> {
         ? 'Nag-record... i-tap pag-usab aron mohunong'
         : _audioPath != null
         ? 'Na-record na! I-tap ang mic aron usbon.'
-        : 'I-tap ang mic aron i-record ang imong tingog (optional)';
+        : 'I-tap ang mic aron i-record ang imong tingog';
 
     return Column(
       children: [
-        ToyButton(
-          circle: true,
-          size: 90,
-          color: _recording ? AppColors.primary : AppColors.pink,
-          onTap: _toggleRecord,
-          child: Icon(
-            _recording ? Icons.stop_rounded : Icons.mic_none,
-            size: 40,
-            color: AppColors.foreground,
+        Pulse(
+          active: _recording,
+          child: ToyButton(
+            circle: true,
+            size: 84,
+            color: _recording ? AppColors.primary : AppColors.pink,
+            semanticLabel: _recording ? 'Hunonga ang recording' : 'I-record',
+            onTap: _toggleRecord,
+            child: Icon(
+              _recording ? Icons.stop_rounded : Icons.mic_rounded,
+              size: 40,
+              color: AppColors.foreground,
+            ),
           ),
         ),
         const SizedBox(height: 12),
@@ -285,11 +389,15 @@ class _AddWordScreenState extends State<AddWordScreen> {
         Text(
           status,
           textAlign: TextAlign.center,
-          style: body(13, color: AppColors.muted, weight: FontWeight.w700),
+          style: body(AppText.small, color: AppColors.muted, weight: FontWeight.w700),
         ),
         if (recordMessage.isNotEmpty) ...[
           const SizedBox(height: 6),
-          Text(recordMessage, textAlign: TextAlign.center, style: body(13)),
+          Text(
+            recordMessage,
+            textAlign: TextAlign.center,
+            style: body(AppText.small),
+          ),
         ],
         if (_audioPath != null && !_recording) ...[
           const SizedBox(height: 12),
@@ -300,12 +408,12 @@ class _AddWordScreenState extends State<AddWordScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 const Icon(
-                  Icons.volume_up_outlined,
-                  size: 24,
+                  Icons.volume_up_rounded,
+                  size: 26,
                   color: AppColors.foreground,
                 ),
                 const SizedBox(width: 8),
-                Text('Paminawa', style: display(20, height: 1.15)),
+                Text('Paminawa', style: display(AppText.large, height: 1.15)),
               ],
             ),
           ),
@@ -321,16 +429,16 @@ class _AddWordScreenState extends State<AddWordScreen> {
       children: [
         if (_photo != null) ...[
           SizedBox(
-            height: 110,
+            height: 130,
             child: Stack(
               children: [
                 Center(
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(15),
-                    child: Image.memory(
-                      _photo!,
-                      height: 100,
-                      fit: BoxFit.cover,
+                  child: ToySurface(
+                    radius: AppRadius.md,
+                    depth: AppShadow.small,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(AppRadius.md - 3),
+                      child: Image.memory(_photo!, height: 112, fit: BoxFit.cover),
                     ),
                   ),
                 ),
@@ -347,28 +455,38 @@ class _AddWordScreenState extends State<AddWordScreen> {
           ),
           const SizedBox(height: 10),
         ],
+        if (_photoLoading)
+          const SizedBox(height: 68, child: ToyLoading())
+        else
         CustomPaint(
-          foregroundPainter: DashedPainter(radius: 28),
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: _pickPhoto,
-            child: Container(
-              constraints: const BoxConstraints(minHeight: 73),
-              alignment: Alignment.center,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    Icons.photo_camera_outlined,
-                    size: 26,
-                    color: AppColors.foreground,
+          foregroundPainter: DashedPainter(radius: AppRadius.xl),
+          child: Semantics(
+            button: true,
+            label: _photo == null ? 'Pagdugang og litrato' : 'Usba ang litrato',
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: _pickPhoto,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 68),
+                child: ExcludeSemantics(
+                  child: Center(
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.photo_camera_rounded,
+                          size: 28,
+                          color: AppColors.foreground,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          _photo == null ? 'Pagdugang og litrato' : 'Usba ang litrato',
+                          style: display(AppText.large, height: 1.15),
+                        ),
+                      ],
+                    ),
                   ),
-                  const SizedBox(width: 8),
-                  Text(
-                    _photo == null ? 'Litrato (optional)' : 'Usba ang litrato',
-                    style: display(20, height: 1.15),
-                  ),
-                ],
+                ),
               ),
             ),
           ),

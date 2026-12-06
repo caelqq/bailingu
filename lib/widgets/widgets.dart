@@ -9,3 +9,8 @@ export 'toy_input.dart';
 export 'toy_snack.dart';
 export 'toy_surface.dart';
 export 'word_picture.dart';
+export 'fx.dart';
+export 'nav.dart';
+export 'scenery.dart';
+export 'landmarks.dart';
+export 'bubble.dart';

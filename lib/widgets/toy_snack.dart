@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../strings.dart';
 import '../theme/app_theme.dart';
+import 'layout.dart';
 import 'toy_surface.dart';
 
 /// A small message at the bottom of the screen in the toy style
@@ -22,11 +23,12 @@ void showToySnack(
         backgroundColor: Colors.transparent,
         elevation: 0,
         padding: EdgeInsets.zero,
-        margin: const EdgeInsets.fromLTRB(
+        // lift the message above the floating menu on tab screens
+        margin: EdgeInsets.fromLTRB(
           AppSpace.lg,
           0,
           AppSpace.lg,
-          AppSpace.lg,
+          InShell.of(context) ? AppSize.navClearance - 20 : AppSpace.lg,
         ),
         behavior: SnackBarBehavior.floating,
         content: ToySurface(

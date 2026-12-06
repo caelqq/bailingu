@@ -1,0 +1,14 @@
+home|/?demo=1|1000|900
+games|/games|1000|900
+games_solo|/games?solo=1|1000|900
+game|/game|1000|900
+game_coop_done|/game?coop=1&fill=1|1000|1500
+game_listen|/game?listen=1|1000|900
+words|/words?demo=1|1000|1700
+words_new|/words|1000|1700
+addword|/add-word|1000|1900
+progress|/progress?demo=1|1000|1700
+progress_new|/progress|1000|1700
+results|/results?coop=1&new=iro,lola&badge=1|1000|1300
+unknown|/nope|1000|900
+results_plain|/results|1000|1100

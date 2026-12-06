@@ -1,10 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
+import '../services/settings.dart';
 import '../theme/app_theme.dart';
 
-// ============================================================
-// CONFETTI  (shown when a word is finished)
-// ============================================================
+/// Colored paper that rains down for a couple of seconds (celebrations).
 class Confetti extends StatefulWidget {
   const Confetti({super.key});
 
@@ -16,7 +17,7 @@ class _ConfettiState extends State<Confetti>
     with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 2800),
+    duration: const Duration(milliseconds: 3200),
   )..forward();
 
   @override
@@ -28,38 +29,73 @@ class _ConfettiState extends State<Confetti>
   @override
   Widget build(BuildContext context) {
     // No falling paper for people who asked for less motion.
-    if (MediaQuery.of(context).disableAnimations) return const SizedBox.shrink();
-    return LayoutBuilder(
-      builder: (context, box) {
-        return AnimatedBuilder(
-          animation: _c,
-          builder: (context, _) {
-            final secs = _c.value * 2.8;
-            return Stack(
-              children: [
-                for (var i = 0; i < 21; i++)
-                  _piece(i, secs, box.maxWidth, box.maxHeight),
-              ],
-            );
-          },
-        );
-      },
+    if (reduceMotion(context)) return const SizedBox.shrink();
+    return RepaintBoundary(
+      child: CustomPaint(size: Size.infinite, painter: _ConfettiPainter(_c)),
     );
+  }
+}
+
+class _ConfettiPainter extends CustomPainter {
+  _ConfettiPainter(this.anim) : super(repaint: anim);
+  final Animation<double> anim;
+
+  static const _colors = [
+    AppColors.yellow,
+    AppColors.teal,
+    AppColors.primary,
+    AppColors.pink,
+    AppColors.accent,
+  ];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final secs = anim.value * 3.2;
+    final r = math.Random(3);
+    for (var i = 0; i < 46; i++) {
+      final x0 = r.nextDouble() * size.width;
+      final delay = r.nextDouble() * 0.6;
+      final speed = 0.75 + r.nextDouble() * 0.5;
+      final sway = 14 + r.nextDouble() * 22;
+      final spin = 3 + r.nextDouble() * 6;
+      final kind = i % 3;
+      final t = ((secs - delay) / (2.4 / speed)).clamp(0.0, 1.0);
+      if (t <= 0 || t >= 1) continue;
+      // burst up a little first, then fall
+      final y = -30 + size.height * 0.9 * Curves.easeIn.transform(t);
+      final x = x0 + math.sin(t * math.pi * 3 + i) * sway;
+      final paint = Paint()
+        ..color = _colors[i % _colors.length].withValues(
+          alpha: (1 - t * t * t).clamp(0, 1),
+        );
+      canvas.save();
+      canvas.translate(x, y);
+      canvas.rotate(t * spin);
+      switch (kind) {
+        case 0:
+          canvas.drawRRect(
+            RRect.fromRectAndRadius(
+              const Rect.fromLTWH(-5, -8, 10, 16),
+              const Radius.circular(2),
+            ),
+            paint,
+          );
+        case 1:
+          canvas.drawCircle(Offset.zero, 5, paint);
+        default:
+          final star = Path();
+          for (var k = 0; k < 10; k++) {
+            final rad = k.isEven ? 9.0 : 4.0;
+            final a = k / 10 * math.pi * 2 - math.pi / 2;
+            final p = Offset(math.cos(a), math.sin(a)) * rad;
+            k == 0 ? star.moveTo(p.dx, p.dy) : star.lineTo(p.dx, p.dy);
+          }
+          canvas.drawPath(star..close(), paint);
+      }
+      canvas.restore();
+    }
   }
 
-  Widget _piece(int i, double secs, double width, double height) {
-    final t = ((secs - i * 0.035) / 2.0).clamp(0.0, 1.0).toDouble();
-    final color = i % 3 == 0 ? AppColors.teal : (i % 3 == 1 ? AppColors.yellow : AppColors.primary);
-    return Positioned(
-      left: width * (i * 4.7 / 100),
-      top: 120 + t * (height - 260).clamp(100.0, 2000.0),
-      child: Opacity(
-        opacity: (1 - t * t).clamp(0.0, 1.0).toDouble(),
-        child: Transform.rotate(
-          angle: 0.44 + t * 5.5,
-          child: Container(width: 9, height: 15, color: color),
-        ),
-      ),
-    );
-  }
+  @override
+  bool shouldRepaint(covariant _ConfettiPainter old) => false;
 }

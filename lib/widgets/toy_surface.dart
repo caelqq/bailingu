@@ -14,6 +14,7 @@ class ToySurface extends StatelessWidget {
     this.depth = AppShadow.normal,
     this.borderWidth = AppBorder.normal,
     this.constraints,
+    this.glossy = true,
   });
   final Widget child;
   final Color color;
@@ -23,13 +24,17 @@ class ToySurface extends StatelessWidget {
   final double borderWidth;
   final BoxConstraints? constraints;
 
+  /// Soft top light on the surface (set false for flat panels).
+  final bool glossy;
+
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: padding,
       constraints: constraints,
       decoration: BoxDecoration(
-        color: color,
+        color: glossy ? null : color,
+        gradient: glossy ? AppGradients.gloss(color) : null,
         borderRadius: BorderRadius.circular(radius),
         border: Border.all(color: AppColors.foreground, width: borderWidth),
         boxShadow: depth > 0 ? AppShadow.hard(depth) : null,

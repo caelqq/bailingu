@@ -1,12 +1,41 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
+import '../models/word.dart';
 import '../services/app_state.dart';
+import '../services/settings.dart';
+import '../strings.dart';
 import '../theme/app_theme.dart';
 import '../widgets/widgets.dart';
 
 // ============================================================
 // HOME SCREEN  ("Atong panaw")
+// A storybook forest with a winding path. Each stop on the path is a
+// landmark. The tarsier sits at the current stop and hops to the one you tap.
 // ============================================================
+
+enum _StopState { open, soon, locked }
+
+class _Stop {
+  const _Stop(this.kind, this.label, this.x, this.y, this.state, this.route);
+  final LandmarkKind kind;
+  final String label;
+  final double x; // position on the map, as a fraction of the width
+  final double y; // ... and of the height
+  final _StopState state;
+  final String? route;
+}
+
+// From the bottom of the map (start) to the top (end).
+const _stops = [
+  _Stop(LandmarkKind.letra, 'Letra', 0.27, 0.80, _StopState.soon, null),
+  _Stop(LandmarkKind.silaba, 'Silaba', 0.73, 0.635, _StopState.soon, null),
+  _Stop(LandmarkKind.dula, 'Dula', 0.27, 0.465, _StopState.open, '/games'),
+  _Stop(LandmarkKind.pulong, 'Pulong', 0.73, 0.30, _StopState.open, '/words'),
+  _Stop(LandmarkKind.sentence, 'Sentence', 0.3, 0.115, _StopState.locked, null),
+];
+
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
@@ -15,335 +44,479 @@ class HomeScreen extends StatelessWidget {
     return ListenableBuilder(
       listenable: app,
       builder: (context, _) {
-        final modeLabel = app.family ? 'Uban sa Ginikanan' : 'Bata mag-inusara';
-        return ScreenScaffold(
-          bottomNav: true,
-          gap: 18,
-          children: [
-            Row(
-              children: [
-                const BrandLogo(size: 44),
-                const SizedBox(width: AppSpace.sm),
-                Expanded(
-                  child: Text(
-                    'Basahay',
-                    style: display(AppText.title),
-                    overflow: TextOverflow.ellipsis,
-                  ),
+        return SingleChildScrollView(
+          physics: const ClampingScrollPhysics(),
+          padding: const EdgeInsets.only(bottom: AppSize.navClearance),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpace.screenX,
+                  18,
+                  AppSpace.screenX,
+                  0,
                 ),
-                StarPill(count: app.stars),
-              ],
-            ),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Expanded(
+                child: Entrance(index: 0, child: _header()),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpace.screenX,
+                  AppSpace.lg,
+                  AppSpace.screenX,
+                  0,
+                ),
+                child: Entrance(
+                  index: 1,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      Text(
+                        'Maayong adlaw!',
+                        style: body(
+                          AppText.small,
+                          color: AppColors.muted,
+                          weight: FontWeight.w800,
+                        ),
+                      ),
                       Semantics(
                         header: true,
                         child: Text(
                           'Atong panaw',
-                          style: display(31, height: 1.12),
+                          style: display(AppText.display, height: 1.05),
                         ),
                       ),
-                      const SizedBox(height: 6),
-                      ModeChip(text: modeLabel),
                     ],
                   ),
                 ),
-                const Mascot(),
-              ],
-            ),
-            _buildMap(context),
-            const SizedBox(height: 4),
-            ToyButton(
-              color: app.family ? AppColors.primary : AppColors.card,
-              onTap: () => app.setFamily(!app.family),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(
-                    Icons.people_outline,
-                    size: 26,
-                    color: AppColors.foreground,
-                  ),
-                  const SizedBox(width: 8),
-                  Text(modeLabel, style: display(24, height: 1.15)),
-                ],
               ),
-            ),
-          ],
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpace.screenX,
+                  AppSpace.md,
+                  AppSpace.screenX,
+                  0,
+                ),
+                child: Entrance(
+                  index: 2,
+                  child: SegmentedPill(
+                    labels: const ['Bata mag-inusara', 'Uban sa Ginikanan'],
+                    icons: const [Icons.person_rounded, Icons.people_rounded],
+                    selected: app.family ? 1 : 0,
+                    onChanged: (i) => app.setFamily(i == 1),
+                  ),
+                ),
+              ),
+              const SizedBox(height: AppSpace.sm),
+              const Entrance(index: 3, child: JourneyMap()),
+            ],
+          ),
         );
       },
     );
   }
 
-  /// The green learning map with the yellow road and 5 stops.
-  Widget _buildMap(BuildContext context) {
-    return SizedBox(
-      height: 460,
-      child: ToySurface(
-      color: AppColors.green,
-      radius: AppRadius.xxl,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(AppRadius.xxl - AppBorder.normal),
-        child: Stack(
-          children: [
-            Positioned.fill(child: CustomPaint(painter: RoadPainter())),
-            const Positioned(
-              top: 170,
-              left: 22,
-              child: Icon(
-                Icons.auto_awesome_outlined,
-                size: 20,
-                color: AppColors.mapDecor,
-              ),
-            ),
-            const Positioned(
-              bottom: 75,
-              right: 26,
-              child: Icon(
-                Icons.star_border_rounded,
-                size: 24,
-                color: AppColors.mapDecor,
-              ),
-            ),
-
-            // Sentence (locked)
-            Positioned(
-              top: 9,
-              left: 40,
-              child: MapNode(
-                label: 'Sentence',
-                labelSize: 15,
-                color: AppColors.card,
-                diameter: 68,
-                enabled: false,
-                onLockedTap: () => showToySnack(context, 'Dili pa! Mabuksan kini sa ulahi.'), // REVIEW
-                badgeTop: 39,
-                badge: const NodeBadge(
-                  child: Icon(
-                    Icons.lock_outline,
-                    size: 13,
-                    color: AppColors.foreground,
-                  ),
-                ),
-                child: const Icon(
-                  Icons.menu_book_outlined,
-                  size: 34,
-                  color: AppColors.foreground,
-                ),
-              ),
-            ),
-
-            // Pulong -> word list
-            Positioned(
-              top: 75,
-              right: 28,
-              child: MapNode(
-                label: 'Pulong',
-                color: AppColors.card,
-                onTap: () => goTo(context, '/words'),
-                child: const Icon(
-                  Icons.home_outlined,
-                  size: 38,
-                  color: AppColors.foreground,
-                ),
-              ),
-            ),
-
-            // Dula -> games
-            Positioned(
-              bottom: 200,
-              left: 30,
-              child: MapNode(
-                label: 'Dula',
-                color: AppColors.teal,
-                onTap: () => goTo(context, '/games'),
-                badge: NodeBadge(child: _starCount(app.stars)),
-                child: const Icon(
-                  Icons.extension_outlined,
-                  size: 38,
-                  color: AppColors.foreground,
-                ),
-              ),
-            ),
-
-            // Silaba
-            Positioned(
-              bottom: 128,
-              right: 27,
-              child: MapNode(
-                label: 'Silaba',
-                color: AppColors.yellow,
-                onTap: () => comingSoon(context),
-                badge: NodeBadge(child: _starCount(12)),
-                child: Text('BA', style: display(30)),
-              ),
-            ),
-
-            // Letra
-            Positioned(
-              bottom: 24,
-              left: 25,
-              child: MapNode(
-                label: 'Letra',
-                color: AppColors.primary,
-                onTap: () => comingSoon(context),
-                child: Text('Aa', style: display(30)),
-              ),
-            ),
-          ],
-        ),
-      ),
-      ),
-    );
-  }
-
-  Widget _starCount(int n) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      const Icon(Icons.star_border_rounded, size: 12, color: AppColors.foreground),
-      const SizedBox(width: 2),
-      Text('$n', style: display(13)),
-    ],
-  );
-}
-
-/// One stop on the map: a round toy button, a label under it, and an optional badge.
-class MapNode extends StatelessWidget {
-  const MapNode({
-    super.key,
-    required this.label,
-    required this.color,
-    required this.child,
-    this.diameter = 87,
-    this.labelSize = 18,
-    this.badge,
-    this.badgeTop = 53,
-    this.onTap,
-    this.enabled = true,
-    this.onLockedTap,
-  });
-
-  final String label;
-  final Color color;
-  final Widget child;
-  final double diameter;
-  final double labelSize;
-  final Widget? badge;
-  final double badgeTop;
-  final VoidCallback? onTap;
-  final bool enabled;
-  final VoidCallback? onLockedTap; // friendly message when locked
-
-  @override
-  Widget build(BuildContext context) {
-    return Stack(
-      clipBehavior: Clip.none,
+  Widget _header() {
+    return Row(
       children: [
-        Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Opacity(
-              opacity: enabled ? 1 : 0.5,
-              child: ToyButton(
-                circle: true,
-                size: diameter,
-                color: color,
-                semanticLabel: enabled ? label : '$label, naka-lock',
-                onTap: enabled ? onTap : onLockedTap,
-                child: child,
-              ),
-            ),
-            const SizedBox(height: 6),
-            ToySurface(
-              radius: AppRadius.md,
-              borderWidth: AppBorder.thin,
-              depth: AppShadow.tiny,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 1),
-              child: Text(label, style: display(labelSize)),
-            ),
-          ],
+        const BrandLogo(size: 46),
+        const SizedBox(width: AppSpace.sm),
+        Expanded(
+          child: Text(
+            'Basahay',
+            style: display(AppText.title),
+            overflow: TextOverflow.ellipsis,
+          ),
         ),
-        if (badge != null) Positioned(right: -8, top: badgeTop, child: badge!),
+        if (app.streak > 0) ...[
+          StreakPill(days: app.streak),
+          const SizedBox(width: AppSpace.sm),
+        ],
+        StarPill(count: app.stars),
       ],
     );
   }
 }
 
-/// The small yellow circle with a star count or a lock.
-class NodeBadge extends StatelessWidget {
-  const NodeBadge({super.key, required this.child});
+/// The illustrated path with the five landmarks and the tarsier.
+class JourneyMap extends StatefulWidget {
+  const JourneyMap({super.key});
+
+  @override
+  State<JourneyMap> createState() => _JourneyMapState();
+}
+
+class _JourneyMapState extends State<JourneyMap>
+    with TickerProviderStateMixin {
+  static const _mapHeight = 590.0;
+  static const _art = 104.0;
+
+  /// The slow up-and-down float of the landmarks.
+  late final AnimationController _float = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 4),
+  );
+
+  /// The tarsier's hop from one stop to the next.
+  late final AnimationController _hop = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 460),
+  );
+
+  int _at = 2; // the tarsier starts at "Dula"
+  int _from = 2;
+  bool _hopping = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (reduceMotion(context)) {
+      _float.stop();
+    } else if (!_float.isAnimating) {
+      _float.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _float.dispose();
+    _hop.dispose();
+    super.dispose();
+  }
+
+  Offset _anchor(int i, double w) {
+    final s = _stops[i];
+    final side = s.x < 0.5 ? 1.0 : -1.0; // tarsier sits beside the landmark
+    return Offset(s.x * w + side * 84, s.y * _mapHeight + 30);
+  }
+
+  Future<void> _tap(int i) async {
+    if (_hopping) return;
+    final s = _stops[i];
+    if (s.state == _StopState.locked) {
+      showToySnack(context, S.stopLocked);
+      return;
+    }
+    if (i != _at) {
+      _from = _at;
+      _at = i;
+      setState(() => _hopping = true);
+      if (reduceMotion(context)) {
+        _hop.value = 1;
+      } else {
+        await _hop.forward(from: 0);
+      }
+      if (!mounted) return;
+      setState(() => _hopping = false);
+    }
+    if (!mounted) return;
+    if (s.state == _StopState.soon) {
+      showToySnack(context, S.stopSoon);
+    } else if (s.route != null) {
+      goTo(context, s.route!);
+    }
+  }
+
+  String? _badge(_Stop s) => switch (s.kind) {
+    LandmarkKind.dula => '${app.stars}',
+    LandmarkKind.pulong => '${app.unlockedCount}/${kWords.length}',
+    _ => null,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, box) {
+        final w = box.maxWidth;
+        return SizedBox(
+          height: _mapHeight,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned.fill(
+                child: CustomPaint(painter: _PathPainter(w, _mapHeight)),
+              ),
+              for (var i = 0; i < _stops.length; i++) _landmark(i, w),
+              _tarsier(w),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _landmark(int i, double w) {
+    final s = _stops[i];
+    final locked = s.state == _StopState.locked;
+    final badge = _badge(s);
+    return Positioned(
+      left: s.x * w - 70,
+      top: s.y * _mapHeight - 66,
+      width: 140,
+      child: AnimatedBuilder(
+        animation: _float,
+        builder: (context, child) => Transform.translate(
+          offset: Offset(
+            0,
+            locked ? 0 : math.sin((_float.value + i * 0.2) * 2 * math.pi) * 3,
+          ),
+          child: child,
+        ),
+        child: Semantics(
+          button: true,
+          label: locked
+              ? '${s.label}, naka-lock'
+              : s.state == _StopState.soon
+              ? '${s.label}, hapit na'
+              : s.label,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => _tap(i),
+            child: ExcludeSemantics(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      ColorFiltered(
+                        colorFilter: locked
+                            ? const ColorFilter.matrix([
+                                0.4, 0.4, 0.1, 0, 60,
+                                0.4, 0.4, 0.1, 0, 60,
+                                0.4, 0.4, 0.1, 0, 60,
+                                0, 0, 0, 0.9, 0,
+                              ])
+                            : const ColorFilter.mode(
+                                Colors.transparent,
+                                BlendMode.dst,
+                              ),
+                        child: LandmarkArt(kind: s.kind, size: _art),
+                      ),
+                      if (locked)
+                        const Positioned(
+                          right: -2,
+                          top: 28,
+                          child: _RoundBadge(
+                            child: Icon(
+                              Icons.lock_rounded,
+                              size: 16,
+                              color: AppColors.foreground,
+                            ),
+                          ),
+                        ),
+                      if (s.state == _StopState.soon)
+                        const Positioned(
+                          right: -2,
+                          top: 28,
+                          child: _RoundBadge(
+                            child: Icon(
+                              Icons.hourglass_top_rounded,
+                              size: 16,
+                              color: AppColors.foreground,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  ToySurface(
+                    radius: AppRadius.md,
+                    borderWidth: AppBorder.thin,
+                    depth: AppShadow.tiny,
+                    color: locked ? AppColors.secondary : AppColors.card,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpace.md,
+                      vertical: 1,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(s.label, style: display(AppText.normal + 1)),
+                        if (badge != null) ...[
+                          const SizedBox(width: 6),
+                          if (s.kind == LandmarkKind.dula)
+                            const Icon(
+                              Icons.star_rounded,
+                              size: 16,
+                              color: AppColors.foreground,
+                            ),
+                          Text(
+                            badge,
+                            style: display(
+                              AppText.small,
+                              color: AppColors.muted,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// The tarsier: sits beside the current stop and hops along an arc.
+  Widget _tarsier(double w) {
+    const size = 84.0;
+    return AnimatedBuilder(
+      animation: _hop,
+      builder: (context, _) {
+        final a = _anchor(_from, w);
+        final b = _anchor(_at, w);
+        final t = _hopping ? Curves.easeInOut.transform(_hop.value) : 1.0;
+        final p = Offset.lerp(a, b, t)!;
+        final arc = _hopping ? math.sin(_hop.value * math.pi) * 54 : 0.0;
+        return Positioned(
+          left: p.dx - size / 2,
+          top: p.dy - size * 0.4 - arc,
+          child: IgnorePointer(
+            child: Mascot(
+              width: size,
+              shadow: true,
+              mood: _hopping ? MascotMood.happy : MascotMood.idle,
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _RoundBadge extends StatelessWidget {
+  const _RoundBadge({required this.child});
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
     return ToySurface(
       color: AppColors.yellow,
-      radius: AppRadius.sm,
+      radius: AppRadius.pill,
       borderWidth: AppBorder.thin,
       depth: 0,
-      constraints: const BoxConstraints(minWidth: 29, minHeight: 29),
-      padding: const EdgeInsets.symmetric(horizontal: 4),
+      constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
       child: Center(widthFactor: 1, heightFactor: 1, child: child),
     );
   }
 }
 
-/// Draws the yellow road with the dashed cream line down the middle.
-/// The curve numbers come straight from the SVG path in the React app.
-class RoadPainter extends CustomPainter {
+/// The winding golden path, bushes, flowers and trees along the way.
+class _PathPainter extends CustomPainter {
+  _PathPainter(this.w, this.h);
+  final double w;
+  final double h;
+
+  /// A smooth curve through the given points (Catmull-Rom turned into Béziers).
+  Path _smooth(List<Offset> pts) {
+    final path = Path()..moveTo(pts.first.dx, pts.first.dy);
+    for (var i = 0; i < pts.length - 1; i++) {
+      final p0 = i == 0 ? pts[i] : pts[i - 1];
+      final p1 = pts[i];
+      final p2 = pts[i + 1];
+      final p3 = i + 2 < pts.length ? pts[i + 2] : p2;
+      final c1 = p1 + (p2 - p0) / 6;
+      final c2 = p2 - (p3 - p1) / 6;
+      path.cubicTo(c1.dx, c1.dy, c2.dx, c2.dy, p2.dx, p2.dy);
+    }
+    return path;
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height * 0.95;
-    Offset p(double x, double y) => Offset(x / 350 * w, 15 + y / 500 * h);
-
-    void curve(
-      Path path,
-      double x1,
-      double y1,
-      double x2,
-      double y2,
-      double x,
-      double y,
-    ) {
-      final a = p(x1, y1), b = p(x2, y2), c = p(x, y);
-      path.cubicTo(a.dx, a.dy, b.dx, b.dy, c.dx, c.dy);
+    // ---- scenery along the path (drawn first, so the path sits on top) ----
+    void tree(double x, double y, double s) {
+      final c = Offset(x * w, y * h);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCenter(center: c + Offset(0, 22 * s), width: 12 * s, height: 44 * s),
+          Radius.circular(4 * s),
+        ),
+        Paint()..color = AppColors.trunk,
+      );
+      for (final o in [
+        (0.0, -14.0, 30.0),
+        (-20.0, 4.0, 22.0),
+        (20.0, 4.0, 22.0),
+      ]) {
+        canvas.drawCircle(
+          c + Offset(o.$1 * s, o.$2 * s),
+          o.$3 * s,
+          Paint()..color = AppColors.leafDark,
+        );
+      }
+      canvas.drawCircle(
+        c + Offset(-8 * s, -22 * s),
+        9 * s,
+        Paint()..color = const Color(0x40FFFFFF),
+      );
     }
 
-    final start = p(95, 439);
-    final path = Path()..moveTo(start.dx, start.dy);
-    curve(path, 280, 444, 332, 359, 242, 335);
-    curve(path, 152, 311, 31, 292, 85, 251);
-    curve(path, 139, 210, 313, 212, 264, 150);
-    curve(path, 215, 88, 50, 146, 89, 65);
+    void bush(double x, double y, double s) {
+      final c = Offset(x * w, y * h);
+      final p = Paint()..color = AppColors.hillNear;
+      canvas.drawCircle(c + Offset(-12 * s, 0), 14 * s, p);
+      canvas.drawCircle(c + Offset(10 * s, 2 * s), 16 * s, p);
+      canvas.drawCircle(c + Offset(0, -8 * s), 15 * s, p);
+    }
 
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = AppColors.yellow
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 30
-        ..strokeJoin = StrokeJoin.round,
-    );
+    void flower(double x, double y, Color color) {
+      final c = Offset(x * w, y * h);
+      for (var i = 0; i < 5; i++) {
+        final a = i / 5 * math.pi * 2;
+        canvas.drawCircle(
+          c + Offset(math.cos(a), math.sin(a)) * 5,
+          3.6,
+          Paint()..color = color,
+        );
+      }
+      canvas.drawCircle(c, 2.6, Paint()..color = AppColors.yellow);
+    }
 
-    final dashPaint = Paint()
-      ..color = AppColors.background
+    tree(0.07, 0.2, 1.1);
+    tree(0.93, 0.5, 1.0);
+    tree(0.06, 0.66, 0.9);
+    tree(0.95, 0.9, 1.1);
+    bush(0.52, 0.2, 1);
+    bush(0.1, 0.4, 0.9);
+    bush(0.88, 0.78, 0.9);
+    bush(0.5, 0.97, 1);
+    flower(0.42, 0.33, AppColors.pink);
+    flower(0.58, 0.58, Colors.white);
+    flower(0.14, 0.78, Colors.white);
+    flower(0.84, 0.22, AppColors.pink);
+    flower(0.55, 0.78, AppColors.pink);
+    flower(0.9, 0.62, Colors.white);
+    flower(0.4, 0.07, Colors.white);
+
+    // ---- the path, from the bottom up through every stop ----
+    final pts = <Offset>[
+      Offset(w * 0.5, h),
+      for (final s in _stops) Offset(s.x * w, s.y * h + 44),
+    ];
+    final path = _smooth(pts);
+    Paint stroke(Color c, double width) => Paint()
+      ..color = c
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 4;
-    for (final metric in path.computeMetrics()) {
-      double d = 0;
-      while (d < metric.length) {
-        canvas.drawPath(metric.extractPath(d, d + 8), dashPaint);
-        d += 18;
+      ..strokeWidth = width
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    canvas.drawPath(path, stroke(AppColors.foreground, 44));
+    canvas.drawPath(path, stroke(const Color(0xFFF6CC73), 36));
+    canvas.drawPath(path, stroke(const Color(0xFFFFE29A), 26));
+    // dashed cream line down the middle
+    final dash = stroke(Colors.white.withValues(alpha: 0.85), 4);
+    for (final m in path.computeMetrics()) {
+      for (double d = 0; d < m.length; d += 22) {
+        canvas.drawPath(m.extractPath(d, d + 11), dash);
       }
     }
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _PathPainter old) => old.w != w || old.h != h;
 }

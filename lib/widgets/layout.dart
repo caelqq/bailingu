@@ -1,16 +1,42 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
+import 'fx.dart';
 import 'mascot.dart';
+import 'scenery.dart';
 import 'toy_button.dart';
+import 'toy_surface.dart';
 
 // ============================================================
-// NAVIGATION HELPER
+// NAVIGATION
 // ============================================================
 
-/// Go to another screen (used by the bottom menu, back buttons and games).
+/// The four tabs of the bottom menu, in order.
+const tabRoutes = ['/', '/games', '/words', '/progress'];
+
+/// Which tab is showing. Switching tabs changes this number (no page change),
+/// so the menu can animate its selection.
+class AppNav {
+  static final tab = ValueNotifier<int>(0);
+}
+
+/// Present when a screen is drawn inside the tab shell (the shell already
+/// provides the background and the bottom menu).
+class InShell extends InheritedWidget {
+  const InShell({super.key, required super.child});
+
+  static bool of(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<InShell>() != null;
+
+  @override
+  bool updateShouldNotify(InShell oldWidget) => false;
+}
+
+/// Go to another screen (used by back buttons, games and the map).
 void goTo(BuildContext context, String route, {Object? arguments}) {
-  if (arguments == null && ModalRoute.of(context)?.settings.name == route) {
+  final tab = tabRoutes.indexOf(route);
+  if (tab >= 0 && arguments == null && InShell.of(context)) {
+    AppNav.tab.value = tab; // same shell: just switch tab
     return;
   }
   Navigator.of(context).pushReplacementNamed(route, arguments: arguments);
@@ -20,44 +46,82 @@ void goTo(BuildContext context, String route, {Object? arguments}) {
 // SCREEN LAYOUT
 // ============================================================
 
-/// Keeps the app phone-sized. On a wide browser the phone sits centered on a
-/// soft green polka-dot background instead of a flat empty page.
+/// Keeps the app phone-sized and paints the forest behind it. On a wide
+/// browser the phone sits in a rounded frame on a dark-forest backdrop with
+/// the logo, instead of a flat empty page.
 class PhoneShell extends StatelessWidget {
-  const PhoneShell({super.key, required this.child});
+  const PhoneShell({
+    super.key,
+    required this.child,
+    this.scene = SceneKind.soft,
+  });
   final Widget child;
+  final SceneKind scene;
 
   @override
   Widget build(BuildContext context) {
-    final width = MediaQuery.of(context).size.width;
-    final wide = width > AppSize.phoneMaxWidth;
-    final phone = ColoredBox(
-      color: AppColors.background,
-      child: SafeArea(child: child),
+    final size = MediaQuery.of(context).size;
+    final wide = size.width > AppSize.phoneMaxWidth + 40;
+    final inner = Stack(
+      children: [
+        Positioned.fill(child: SceneBackground(kind: scene)),
+        SafeArea(child: child),
+      ],
     );
+    if (!wide) {
+      return Scaffold(backgroundColor: AppColors.background, body: inner);
+    }
+    final tall = size.height > 640;
     return Scaffold(
-      backgroundColor: AppColors.page,
+      backgroundColor: AppColors.forestNight,
       body: Stack(
         children: [
-          if (wide)
-            const Positioned.fill(child: CustomPaint(painter: _BackdropPainter())),
-          Align(
-            alignment: Alignment.topCenter,
-            child: SizedBox(
-              width: wide ? AppSize.phoneMaxWidth : width,
-              height: double.infinity,
-              child: wide
-                  ? DecoratedBox(
-                      decoration: const BoxDecoration(
-                        border: Border.symmetric(
-                          vertical: BorderSide(
-                            color: AppColors.foreground,
-                            width: AppBorder.normal,
-                          ),
+          const Positioned.fill(child: SceneBackground(kind: SceneKind.night)),
+          if (size.width > 820)
+            Positioned(
+              top: 28,
+              left: 36,
+              child: Row(
+                children: [
+                  const BrandLogo(size: 58),
+                  const SizedBox(width: AppSpace.md),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Basahay',
+                        style: display(AppText.display, color: Colors.white),
+                      ),
+                      Text(
+                        // REVIEW: "Let's read, let's join together"
+                        'Basahon nato, hiusa nato!',
+                        style: body(
+                          AppText.small,
+                          color: const Color(0xFFBFE9C9),
+                          weight: FontWeight.w700,
                         ),
                       ),
-                      child: phone,
-                    )
-                  : phone,
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          Align(
+            child: Padding(
+              padding: EdgeInsets.symmetric(vertical: tall ? 18 : 0),
+              child: SizedBox(
+                width: AppSize.phoneMaxWidth,
+                child: ToySurface(
+                  radius: tall ? 38 : 0,
+                  depth: 0,
+                  glossy: false,
+                  color: AppColors.background,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(tall ? 35 : 0),
+                    child: inner,
+                  ),
+                ),
+              ),
             ),
           ),
         ],
@@ -66,87 +130,56 @@ class PhoneShell extends StatelessWidget {
   }
 }
 
-/// Soft green background with little dots and stars (desktop only).
-class _BackdropPainter extends CustomPainter {
-  const _BackdropPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.drawRect(
-      Offset.zero & size,
-      Paint()..color = AppColors.green.withValues(alpha: 0.55),
-    );
-    final dot = Paint()..color = AppColors.card.withValues(alpha: 0.55);
-    final star = Paint()..color = AppColors.yellow.withValues(alpha: 0.7);
-    const step = 56.0;
-    var row = 0;
-    for (double y = 20; y < size.height + step; y += step, row++) {
-      final shift = row.isEven ? 0.0 : step / 2;
-      for (double x = 20 + shift; x < size.width + step; x += step) {
-        final isStar = ((x ~/ step) + row) % 7 == 0;
-        if (isStar) {
-          canvas.drawCircle(Offset(x, y), 7, star);
-        } else {
-          canvas.drawCircle(Offset(x, y), 3.5, dot);
-        }
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-/// Standard screen: scrollable column with even spacing and an optional bottom menu.
-/// `overlay` is drawn on top of everything (used for the confetti).
+/// Standard screen: scrollable column with even spacing. Items arrive one
+/// after another (staggered). Inside the tab shell it leaves room for the
+/// floating menu. `overlay` is drawn on top (used for the confetti).
 class ScreenScaffold extends StatelessWidget {
   const ScreenScaffold({
     super.key,
     required this.children,
     this.gap = 22,
-    this.bottomNav = false,
     this.overlay,
+    this.scene = SceneKind.soft,
+    this.controller,
   });
   final List<Widget> children;
   final double gap;
-  final bool bottomNav;
   final Widget? overlay;
+  final SceneKind scene;
+  final ScrollController? controller;
 
   @override
   Widget build(BuildContext context) {
-    return PhoneShell(
-      child: Stack(
-        children: [
-          Column(
+    final inShell = InShell.of(context);
+    final body = Stack(
+      children: [
+        SingleChildScrollView(
+          controller: controller,
+          physics: const ClampingScrollPhysics(),
+          padding: EdgeInsets.fromLTRB(
+            AppSpace.screenX,
+            18,
+            AppSpace.screenX,
+            inShell ? AppSize.navClearance : AppSpace.xl,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(
-                child: SingleChildScrollView(
-                  physics: const ClampingScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpace.screenX,
-                    18,
-                    AppSpace.screenX,
-                    AppSpace.xl,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      for (var i = 0; i < children.length; i++) ...[
-                        if (i > 0) SizedBox(height: gap),
-                        children[i],
-                      ],
-                    ],
-                  ),
+              for (var i = 0; i < children.length; i++) ...[
+                if (i > 0) SizedBox(height: gap),
+                Entrance(
+                  key: children[i].key,
+                  index: i,
+                  child: children[i],
                 ),
-              ),
-              if (bottomNav) const BottomNav(),
+              ],
             ],
           ),
-          if (overlay != null)
-            Positioned.fill(child: IgnorePointer(child: overlay!)),
-        ],
-      ),
+        ),
+        if (overlay != null) Positioned.fill(child: IgnorePointer(child: overlay!)),
+      ],
     );
+    return inShell ? body : PhoneShell(scene: scene, child: body);
   }
 }
 
@@ -190,60 +223,6 @@ class ScreenHeader extends StatelessWidget {
             ),
           ),
           ?end,
-        ],
-      ),
-    );
-  }
-}
-
-class BottomNav extends StatelessWidget {
-  const BottomNav({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    const items = [
-      (Icons.home_outlined, 'Panaw', '/'),
-      (Icons.sports_esports_outlined, 'Dula', '/games'),
-      (Icons.menu_book_outlined, 'Pulong', '/words'),
-      (Icons.bar_chart_rounded, 'Progreso', '/progress'),
-    ];
-    final current = ModalRoute.of(context)?.settings.name ?? '/';
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpace.screenX,
-        0,
-        AppSpace.screenX,
-        18,
-      ),
-      child: Row(
-        children: [
-          for (final item in items)
-            Expanded(
-              child: Semantics(
-                button: true,
-                selected: current == item.$3,
-                label: item.$2,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => goTo(context, item.$3),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      minHeight: AppSize.iconButton,
-                    ),
-                    child: ExcludeSemantics(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(item.$1, size: 24, color: AppColors.foreground),
-                          const SizedBox(height: AppSpace.xs),
-                          Text(item.$2, style: body(AppText.caption)),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
         ],
       ),
     );
@@ -302,7 +281,7 @@ class StatusPanel extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Mascot(width: 96, height: 76, mood: mood),
+        Mascot(width: 120, mood: mood),
         const SizedBox(height: AppSpace.md),
         Text(
           message,

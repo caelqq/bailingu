@@ -5,8 +5,13 @@ import 'toy_surface.dart';
 
 /// A star with a navy outline.
 class OutlinedStar extends StatelessWidget {
-  const OutlinedStar({super.key, this.size = 23});
+  const OutlinedStar({
+    super.key,
+    this.size = 23,
+    this.color = AppColors.yellow,
+  });
   final double size;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
@@ -15,7 +20,7 @@ class OutlinedStar extends StatelessWidget {
         alignment: Alignment.center,
         children: [
           Icon(Icons.star_rounded, size: size + 4, color: AppColors.foreground),
-          Icon(Icons.star_rounded, size: size, color: AppColors.yellow),
+          Icon(Icons.star_rounded, size: size, color: color),
         ],
       ),
     );
@@ -140,6 +145,175 @@ class RemoveDot extends StatelessWidget {
                 Icons.close,
                 size: 16,
                 color: AppColors.foreground,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Streak counter: a flame and the number of days in a row.
+class StreakPill extends StatelessWidget {
+  const StreakPill({super.key, required this.days});
+  final int days;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: '$days ka adlaw nga sunod-sunod',
+      child: ExcludeSemantics(
+        child: ToySurface(
+          radius: AppRadius.pill,
+          depth: AppShadow.small,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.local_fire_department_rounded,
+                size: 24,
+                color: AppColors.flame,
+              ),
+              const SizedBox(width: 2),
+              Text('$days', style: display(AppText.large)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A pill with a sliding thumb to choose between a few options.
+class SegmentedPill extends StatelessWidget {
+  const SegmentedPill({
+    super.key,
+    required this.labels,
+    required this.icons,
+    required this.selected,
+    required this.onChanged,
+  });
+  final List<String> labels;
+  final List<IconData> icons;
+  final int selected;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final n = labels.length;
+    return ToySurface(
+      radius: AppRadius.pill,
+      depth: AppShadow.small,
+      padding: const EdgeInsets.all(4),
+      child: SizedBox(
+        height: AppSize.minTap,
+        child: Stack(
+          children: [
+            AnimatedAlign(
+              duration: AppMotion.normal,
+              curve: AppMotion.springy,
+              alignment: Alignment(-1 + 2 * selected / (n - 1), 0),
+              child: FractionallySizedBox(
+                widthFactor: 1 / n,
+                heightFactor: 1,
+                child: ToySurface(
+                  color: AppColors.primary,
+                  radius: AppRadius.pill,
+                  depth: 0,
+                  borderWidth: AppBorder.thin,
+                  child: const SizedBox.expand(),
+                ),
+              ),
+            ),
+            Row(
+              children: [
+                for (var i = 0; i < n; i++)
+                  Expanded(
+                    child: Semantics(
+                      button: true,
+                      selected: i == selected,
+                      label: labels[i],
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => onChanged(i),
+                        child: ExcludeSemantics(
+                          child: Center(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    icons[i],
+                                    size: 20,
+                                    color: AppColors.foreground,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    labels[i],
+                                    style: display(AppText.small),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A rounded progress bar that fills smoothly.
+class ProgressBar extends StatelessWidget {
+  const ProgressBar({
+    super.key,
+    required this.value,
+    this.color = AppColors.teal,
+    this.height = 18,
+  });
+  final double value; // 0..1
+  final Color color;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      value: '${(value * 100).round()}%',
+      child: Container(
+        height: height,
+        decoration: BoxDecoration(
+          color: AppColors.secondary,
+          borderRadius: BorderRadius.circular(AppRadius.pill),
+          border: Border.all(
+            color: AppColors.foreground,
+            width: AppBorder.normal,
+          ),
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(AppRadius.pill),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0, end: value.clamp(0.0, 1.0)),
+              duration: AppMotion.slow,
+              curve: AppMotion.standard,
+              builder: (context, v, _) => FractionallySizedBox(
+                widthFactor: v,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: AppGradients.gloss(color),
+                  ),
+                  child: const SizedBox.expand(),
+                ),
               ),
             ),
           ),

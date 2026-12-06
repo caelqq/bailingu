@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../services/app_state.dart';
-import 'game_screen.dart';
+import '../strings.dart';
 import '../theme/app_theme.dart';
 import '../widgets/widgets.dart';
+import 'game_screen.dart';
 
 // ============================================================
 // GAMES SCREEN  ("Pili og dula")
@@ -17,35 +18,42 @@ class GamesScreen extends StatelessWidget {
       listenable: app,
       builder: (context, _) {
         return ScreenScaffold(
-          gap: 20,
+          gap: AppSpace.lg,
           children: [
-            const ScreenHeader(title: 'Pili og dula', backRoute: '/'),
             Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                const Mascot(),
-                const SizedBox(width: 10),
+                const Mascot(width: 112, shadow: true),
+                const SizedBox(width: AppSpace.lg),
                 Expanded(
-                  child: ToySurface(
-                    radius: AppRadius.lg - 1,
-                    depth: AppShadow.small,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 15,
-                      vertical: 13,
-                    ),
-                    child: Text(
-                      'Unsa atong dulaon?',
-                      style: display(20, height: 1.2),
+                  child: SpeechBubble(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Semantics(
+                          header: true,
+                          child: Text(
+                            'Pili og dula',
+                            style: display(AppText.title, height: 1.1),
+                          ),
+                        ),
+                        Text(
+                          'Unsa atong dulaon?',
+                          style: body(
+                            AppText.small,
+                            color: AppColors.muted,
+                            weight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
               ],
             ),
-            ModeChip(
-              text: app.family ? 'Uban sa Ginikanan' : 'Bata mag-inusara',
-            ),
             SelectionCard(
               color: AppColors.primary,
-              icon: Icons.extension_outlined,
+              icon: Icons.extension_rounded,
               title: 'Buhat og Pulong',
               subtitle: 'Ihiusa ang mga silaba',
               onTap: () =>
@@ -53,7 +61,7 @@ class GamesScreen extends StatelessWidget {
             ),
             SelectionCard(
               color: AppColors.teal,
-              icon: Icons.volume_up_outlined,
+              icon: Icons.hearing_rounded,
               title: 'Pangitaa ang Tunog',
               subtitle: 'Paminaw ug pilia',
               onTap: () => goTo(
@@ -65,35 +73,70 @@ class GamesScreen extends StatelessWidget {
             if (app.family) ...[
               SelectionCard(
                 color: AppColors.yellow,
-                icon: Icons.people_outline,
+                icon: Icons.people_rounded,
                 title: 'Panag-unay nga Dula',
                 subtitle: 'Ikaw ug ako, mag-uban ta!',
+                ribbon: 'Uban sa Ginikanan',
                 onTap: () => goTo(
                   context,
                   '/game',
                   arguments: const GameOptions(coop: true),
                 ),
               ),
-              ToyButton(
-                color: AppColors.card,
+              SelectionCard(
+                color: AppColors.pink,
+                icon: Icons.mic_rounded,
+                title: 'Hagit sa Ginikanan',
+                subtitle: 'Ang ginikanan ang mohagit',
+                ribbon: 'Uban sa Ginikanan',
                 onTap: () => goTo(
                   context,
                   '/game',
                   arguments: const GameOptions(coop: true, challenge: true),
                 ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
+              ),
+            ] else
+              // Solo mode: explain the missing games instead of hiding them.
+              ToySurface(
+                color: AppColors.accent,
+                radius: AppRadius.xl,
+                depth: AppShadow.small,
+                padding: const EdgeInsets.all(AppSpace.lg),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(Icons.mic_none, size: 26, color: AppColors.foreground),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Hagit sa Ginikanan',
-                      style: display(24, height: 1.15),
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.people_rounded,
+                          size: 28,
+                          color: AppColors.foreground,
+                        ),
+                        const SizedBox(width: AppSpace.sm),
+                        Expanded(
+                          child: Text(
+                            S.familyGamesTitle,
+                            style: display(AppText.large, height: 1.15),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpace.sm),
+                    Text(S.familyGamesBody, style: body(AppText.small)),
+                    const SizedBox(height: AppSpace.md),
+                    ToyButton(
+                      color: AppColors.card,
+                      radius: AppRadius.md,
+                      depth: AppShadow.small,
+                      onTap: () => app.setFamily(true),
+                      child: Text(
+                        S.turnOnFamily,
+                        style: display(AppText.normal),
+                      ),
                     ),
                   ],
                 ),
               ),
-            ],
             const DeviceNote(),
           ],
         );
@@ -102,7 +145,7 @@ class GamesScreen extends StatelessWidget {
   }
 }
 
-/// The big colored game button with an icon, a title, a subtitle and an arrow.
+/// A big game card: an icon disc, a title, a subtitle and a play arrow.
 class SelectionCard extends StatelessWidget {
   const SelectionCard({
     super.key,
@@ -111,38 +154,104 @@ class SelectionCard extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.onTap,
+    this.ribbon,
   });
   final Color color;
   final IconData icon;
   final String title;
   final String subtitle;
   final VoidCallback onTap;
+  final String? ribbon;
 
   @override
   Widget build(BuildContext context) {
-    return ToyButton(
-      color: color,
-      radius: 32,
-      minHeight: 128,
-      padding: const EdgeInsets.all(18),
-      onTap: onTap,
-      child: Row(
-        children: [
-          Icon(icon, size: 52, color: AppColors.foreground),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(title, style: display(24, height: 1.15)),
-                const SizedBox(height: 5),
-                Text(subtitle, style: body(14, weight: FontWeight.w700)),
-              ],
-            ),
+    return Semantics(
+      label: '$title. $subtitle',
+      button: true,
+      child: ExcludeSemantics(
+        child: ToyButton(
+          color: color,
+          radius: AppRadius.xl + 4,
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+          onTap: onTap,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (ribbon != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpace.sm),
+                  child: ToySurface(
+                    color: AppColors.card,
+                    radius: AppRadius.pill,
+                    borderWidth: AppBorder.thin,
+                    depth: 0,
+                    glossy: false,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 2,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.favorite_rounded,
+                          size: 13,
+                          color: AppColors.flame,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(ribbon!, style: body(AppText.caption)),
+                      ],
+                    ),
+                  ),
+                ),
+              Row(
+                children: [
+                  ToySurface(
+                    color: AppColors.card,
+                    radius: AppRadius.pill,
+                    depth: 0,
+                    glossy: false,
+                    constraints: const BoxConstraints.tightFor(
+                      width: 58,
+                      height: 58,
+                    ),
+                    child: Icon(icon, size: 32, color: AppColors.foreground),
+                  ),
+                  const SizedBox(width: AppSpace.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(title, style: display(22, height: 1.1)),
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitle,
+                          style: body(AppText.small, weight: FontWeight.w700),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: AppSpace.sm),
+                  ToySurface(
+                    color: AppColors.foreground,
+                    radius: AppRadius.pill,
+                    depth: 0,
+                    glossy: false,
+                    constraints: const BoxConstraints.tightFor(
+                      width: 44,
+                      height: 44,
+                    ),
+                    child: const Icon(
+                      Icons.play_arrow_rounded,
+                      size: 30,
+                      color: AppColors.card,
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
-          const Icon(Icons.arrow_forward, size: 25, color: AppColors.foreground),
-        ],
+        ),
       ),
     );
   }

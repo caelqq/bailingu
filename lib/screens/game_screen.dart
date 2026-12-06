@@ -1,14 +1,15 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
-import '../services/audio.dart';
 import '../models/word.dart';
 import '../services/app_state.dart';
-import 'results_screen.dart';
+import '../services/audio.dart';
 import '../strings.dart';
 import '../theme/app_theme.dart';
 import '../widgets/widgets.dart';
+import 'results_screen.dart';
 
 // ============================================================
 // GAME OPTIONS  (the 3 settings the games menu sends in)
@@ -18,10 +19,12 @@ class GameOptions {
     this.coop = false, // "Panag-unay nga Dula" (parent + child)
     this.listen = false, // "Pangitaa ang Tunog" (audio-only prompt)
     this.challenge = false, // "Hagit sa Ginikanan"
+    this.demoFill = false, // screenshots only: start with the word built
   });
   final bool coop;
   final bool listen;
   final bool challenge;
+  final bool demoFill;
 }
 
 // ============================================================
@@ -46,13 +49,19 @@ List<Tile> tilesFor(Word word) {
       : parts.length == 5
       ? [3, 1, 4, 0, 2]
       : List.generate(parts.length, (i) => i);
-  const colors = [AppColors.yellow, AppColors.teal, AppColors.pink, AppColors.primary, AppColors.card];
+  const colors = [
+    AppColors.yellow,
+    AppColors.teal,
+    AppColors.pink,
+    AppColors.primary,
+    Color(0xFFB7A6FF),
+  ];
   return [
     for (var i = 0; i < order.length; i++)
       Tile(
         id: '${word.id}-${order[i]}',
         part: parts[order[i]],
-        color: colors[i % 5],
+        color: colors[i % colors.length],
       ),
   ];
 }
@@ -75,11 +84,14 @@ class _GameScreenState extends State<GameScreen> {
   final List<String> used = []; // tile ids already placed
   String? hint; // tile id that is glowing
   String? retry; // tile id that was wrong
+  final Map<String, int> shakes = {}; // tile id -> how many wrong tries
+  final Map<int, int> bursts = {}; // slot number -> sparkle count
   String feedback = 'idle'; // 'idle' | 'retry' | 'correct'
   late String prompt; // 'both' | 'audio' | 'picture'
   bool turns = false;
   late bool parentFirst;
   final List<Timer> timers = [];
+  bool _finished = false; // stops a double tap from finishing twice
 
   GameOptions get o => widget.options;
   Word get word => bank[round];
@@ -101,6 +113,13 @@ class _GameScreenState extends State<GameScreen> {
     bank = (o.challenge && recorded.isNotEmpty)
         ? [...recorded, ...kWords.take(4)].take(4).toList()
         : [...kWords.take(4), ...app.custom];
+    if (o.demoFill) {
+      for (var i = 0; i < word.parts.length; i++) {
+        filled[i] = word.parts[i];
+      }
+      used.addAll(tilesFor(word).where((t) => word.parts.contains(t.part)).map((t) => t.id));
+      feedback = 'correct';
+    }
     // "Pangitaa ang Tunog" has no picture, so the child must HEAR the word.
     if (o.listen) _sayWordSoon();
   }
@@ -130,8 +149,10 @@ class _GameScreenState extends State<GameScreen> {
     speak(tile.part);
 
     if (tile.part != expected) {
+      HapticFeedback.lightImpact();
       setState(() {
         retry = tile.id;
+        shakes[tile.id] = (shakes[tile.id] ?? 0) + 1;
         feedback = 'retry';
       });
       app.struggle(expected);
@@ -143,9 +164,11 @@ class _GameScreenState extends State<GameScreen> {
       return;
     }
 
+    HapticFeedback.mediumImpact();
     setState(() {
       filled[index] = tile.part;
       used.add(tile.id);
+      bursts[index] = (bursts[index] ?? 0) + 1;
       hint = null;
       feedback = filled.length == word.parts.length ? 'correct' : 'idle';
     });
@@ -170,17 +193,15 @@ class _GameScreenState extends State<GameScreen> {
     }
   }
 
-  bool _finished = false; // stops a double tap from finishing twice
-
   void next() {
     if (_finished) return;
     if (round == bank.length - 1) {
       _finished = true;
-      app.finish(bank.map((w) => w.id).toList(), o.coop);
+      final result = app.finish(bank.map((w) => w.id).toList(), o.coop);
       goTo(
         context,
         '/results',
-        arguments: ResultsArgs(coop: o.coop, word: word.text),
+        arguments: ResultsArgs(coop: o.coop, word: word.text, result: result),
       );
       return;
     }
@@ -188,6 +209,8 @@ class _GameScreenState extends State<GameScreen> {
       round++;
       filled.clear();
       used.clear();
+      bursts.clear();
+      shakes.clear();
       feedback = 'idle';
       hint = null;
       retry = null;
@@ -202,44 +225,54 @@ class _GameScreenState extends State<GameScreen> {
     final w = word;
     final tiles = tilesFor(w);
     final parentTurn = parentFirst || (turns && round % 2 == 1);
+    final r = 'r$round'; // new keys each round, so things animate in again
 
     return ScreenScaffold(
-      gap: o.coop ? 12 : 16,
+      gap: o.coop ? AppSpace.md : AppSpace.lg,
       overlay: complete ? const Confetti() : null,
       children: [
         _header(),
-        Text(
-          o.listen ? 'Pangitaa ang Tunog' : 'Buhat og Pulong',
-          textAlign: TextAlign.center,
-          style: display(23, height: 1.2),
-        ),
         if (o.coop) _familyStrip(parentTurn),
-        _picturePanel(w),
+        KeyedSubtree(key: ValueKey('$r-pic'), child: _picturePanel(w)),
         if (!o.coop) _promptModes(w),
-        _slots(w),
-        _answer(w),
-        LayoutBuilder(
-          builder: (context, box) {
-            final tileWidth = (box.maxWidth - 3 * 11) / 4;
-            return Wrap(
-              spacing: 11,
-              runSpacing: 16,
-              children: [for (final t in tiles) _tile(t, tileWidth)],
-            );
-          },
+        KeyedSubtree(
+          key: ValueKey('$r-slots'),
+          child: Column(
+            children: [_slots(w), const SizedBox(height: AppSpace.sm), _answer(w)],
+          ),
+        ),
+        KeyedSubtree(
+          key: ValueKey('$r-tiles'),
+          child: LayoutBuilder(
+            builder: (context, box) {
+              final tileWidth = (box.maxWidth - 3 * 11) / 4;
+              return Wrap(
+                spacing: 11,
+                runSpacing: 16,
+                children: [for (final t in tiles) _tile(t, tileWidth)],
+              );
+            },
+          ),
         ),
         _feedbackRow(),
         if (complete)
-          ToyButton(
-            color: AppColors.primary,
-            onTap: next,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text('Padayon!', style: display(24, height: 1.15)),
-                const SizedBox(width: 8),
-                const Icon(Icons.arrow_forward, size: 26, color: AppColors.foreground),
-              ],
+          PopIn(
+            key: ValueKey('$r-next'),
+            child: ToyButton(
+              color: AppColors.primary,
+              onTap: next,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text('Padayon!', style: display(AppText.title, height: 1.15)),
+                  const SizedBox(width: 8),
+                  const Icon(
+                    Icons.arrow_forward_rounded,
+                    size: 28,
+                    color: AppColors.foreground,
+                  ),
+                ],
+              ),
             ),
           ),
         if (o.coop) _helpPanel(w),
@@ -247,6 +280,7 @@ class _GameScreenState extends State<GameScreen> {
     );
   }
 
+  /// Close button + a path of stars: one star per word in this game.
   Widget _header() {
     return SizedBox(
       height: 62,
@@ -257,48 +291,91 @@ class _GameScreenState extends State<GameScreen> {
             size: AppSize.iconButton,
             semanticLabel: S.close,
             onTap: () => goTo(context, '/games'),
-            child: const Icon(Icons.close, size: 26, color: AppColors.foreground),
-          ),
-          const Spacer(),
-          for (var i = 0; i < bank.length; i++) ...[
-            if (i > 0) const SizedBox(width: 9),
-            Container(
-              width: 16,
-              height: 16,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(color: AppColors.foreground, width: 2),
-                color: i < round
-                    ? AppColors.teal
-                    : i == round
-                    ? AppColors.yellow
-                    : AppColors.card,
-              ),
+            child: const Icon(
+              Icons.close_rounded,
+              size: 28,
+              color: AppColors.foreground,
             ),
-          ],
+          ),
+          const SizedBox(width: AppSpace.lg),
+          Expanded(
+            child: Semantics(
+              label: 'Pulong ${round + 1} sa ${bank.length}',
+              child: ExcludeSemantics(child: _starPath()),
+            ),
+          ),
         ],
       ),
     );
   }
 
+  Widget _starPath() {
+    final n = bank.length;
+    return Row(
+      children: [
+        for (var i = 0; i < n; i++) ...[
+          if (i > 0)
+            Expanded(
+              child: Container(
+                height: 6,
+                decoration: BoxDecoration(
+                  color: i <= round && (i < round || complete)
+                      ? AppColors.teal
+                      : AppColors.foreground.withValues(alpha: 0.18),
+                  borderRadius: BorderRadius.circular(3),
+                ),
+              ),
+            ),
+          _pathStar(i),
+        ],
+      ],
+    );
+  }
+
+  Widget _pathStar(int i) {
+    final done = i < round || (i == round && complete);
+    final star = OutlinedStar(
+      size: i == round ? 30 : 24,
+      color: done
+          ? AppColors.yellow
+          : i == round
+          ? AppColors.card
+          : const Color(0xFFE3DCC8),
+    );
+    return i == round && !complete ? Pulse(child: star) : star;
+  }
+
   Widget _familyStrip(bool parentTurn) {
-    return SoftPanel(
+    return ToySurface(
       color: AppColors.accent,
-      radius: AppRadius.sm + 2,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+      radius: AppRadius.pill,
+      depth: AppShadow.tiny,
+      borderWidth: AppBorder.thin,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          const Icon(Icons.people_outline, size: 20, color: AppColors.foreground),
-          Text(
-            parentTurn ? 'Turno sa Ginikanan' : 'Turno ni Ana',
-            style: display(16),
+          const Icon(
+            Icons.people_rounded,
+            size: 22,
+            color: AppColors.foreground,
+          ),
+          Flexible(
+            child: Text(
+              parentTurn ? S.parentTurn : S.childTurn,
+              style: display(AppText.normal),
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
           Row(
             children: [
-              const Icon(Icons.favorite_border, size: 16, color: AppColors.foreground),
+              const Icon(
+                Icons.favorite_rounded,
+                size: 18,
+                color: AppColors.flame,
+              ),
               const SizedBox(width: 4),
-              Text('${app.familyStars}', style: display(16)),
+              Text('${app.familyStars}', style: display(AppText.normal)),
             ],
           ),
         ],
@@ -314,82 +391,79 @@ class _GameScreenState extends State<GameScreen> {
       color: AppColors.teal,
       onTap: () => speakWord(w),
       child: Icon(
-        Icons.volume_up_outlined,
-        size: size > 60 ? 40 : 26,
+        Icons.volume_up_rounded,
+        size: size > 60 ? 42 : 28,
         color: AppColors.foreground,
       ),
     );
   }
 
+  /// The big picture card, with a warm glow behind the picture.
   Widget _picturePanel(Word w) {
     final audioOnly = prompt == 'audio';
-    return SoftPanel(
-      constraints: const BoxConstraints(minHeight: 150),
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          if (!audioOnly)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: WordPicture(
-                kind: w.picture,
-                label: w.text,
-                photo: w.photo,
-                width: 175,
-                height: o.coop ? 100 : 125,
-              ),
+    final pictureHeight = o.coop ? 112.0 : 150.0;
+    return ToySurface(
+      radius: 36,
+      constraints: BoxConstraints(minHeight: o.coop ? 150 : 190),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(33),
+        child: Container(
+          decoration: const BoxDecoration(
+            gradient: RadialGradient(
+              center: Alignment(0, 0.1),
+              radius: 0.85,
+              colors: [Color(0xFFFFEDB0), Color(0xFFFFFBEA), Colors.white],
+              stops: [0, 0.55, 1],
             ),
-          if (audioOnly)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 30),
-              child: _speakerButton(w, 90),
-            )
-          else if (prompt != 'picture')
-            Positioned(right: 12, bottom: 12, child: _speakerButton(w, 56)),
-        ],
+          ),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: AppSpace.lg),
+                child: audioOnly
+                    ? Pulse(child: _speakerButton(w, 96))
+                    : WordPicture(
+                        kind: w.picture,
+                        label: w.text,
+                        photo: w.photo,
+                        width: 220,
+                        height: pictureHeight,
+                      ),
+              ),
+              if (!audioOnly && prompt != 'picture')
+                Positioned(
+                  right: AppSpace.md,
+                  bottom: AppSpace.md,
+                  child: _speakerButton(w, AppSize.iconButton),
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }
 
+  /// "Duha / Litrato / Tingog": what the child sees and hears.
   Widget _promptModes(Word w) {
-    Widget mode(String key, IconData icon, String label, {bool say = false}) {
-      return Expanded(
-        child: ToyButton(
-          color: prompt == key ? AppColors.yellow : AppColors.card,
-          radius: 18,
-          minHeight: 56,
-          borderWidth: 2,
-          depth: 3,
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
-          onTap: () {
-            setState(() => prompt = key);
-            if (say) speakWord(w);
-          },
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, size: 18, color: AppColors.foreground),
-              const SizedBox(width: 4),
-              Text(label, style: body(12, weight: FontWeight.w700)),
-            ],
-          ),
-        ),
-      );
-    }
-
-    return Row(
-      children: [
-        mode('both', Icons.visibility_outlined, 'Duha'),
-        const SizedBox(width: 8),
-        mode('picture', Icons.image_outlined, 'Litrato'),
-        const SizedBox(width: 8),
-        mode('audio', Icons.hearing, 'Tingog', say: true),
+    const keys = ['both', 'picture', 'audio'];
+    return SegmentedPill(
+      labels: const ['Duha', 'Litrato', 'Tingog'],
+      icons: const [
+        Icons.visibility_rounded,
+        Icons.image_rounded,
+        Icons.hearing_rounded,
       ],
+      selected: keys.indexOf(prompt),
+      onChanged: (i) {
+        setState(() => prompt = keys[i]);
+        if (keys[i] == 'audio') speakWord(w);
+      },
     );
   }
 
   Widget _slots(Word w) {
-    final three = w.parts.length == 3;
+    final three = w.parts.length >= 3;
     return Center(
       child: FittedBox(
         fit: BoxFit.scaleDown,
@@ -400,7 +474,10 @@ class _GameScreenState extends State<GameScreen> {
               if (i > 0)
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 8),
-                  child: Text('+', style: display(three ? 21 : 26)),
+                  child: Text(
+                    '+',
+                    style: display(three ? 24 : 30, color: AppColors.muted),
+                  ),
                 ),
               _slot(i, three),
             ],
@@ -411,8 +488,8 @@ class _GameScreenState extends State<GameScreen> {
   }
 
   Widget _slot(int index, bool three) {
-    final width = three ? 94.0 : 111.0;
-    final height = three ? 88.0 : 95.0;
+    final width = three ? 94.0 : 116.0;
+    final height = three ? 92.0 : 100.0;
     return DragTarget<Tile>(
       onWillAcceptWithDetails: (_) => !complete && !filled.containsKey(index),
       onAcceptWithDetails: (details) => attempt(details.data, index),
@@ -423,31 +500,73 @@ class _GameScreenState extends State<GameScreen> {
           onTap: () {
             if (!complete) showHint();
           },
-          child: CustomPaint(
-            foregroundPainter: part == null ? DashedPainter(radius: 26) : null,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 150),
-              width: width,
-              height: height,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: part != null ? AppColors.teal : (over ? AppColors.accent : AppColors.card),
-                borderRadius: BorderRadius.circular(26),
-                border: part != null
-                    ? Border.all(color: AppColors.foreground, width: 3)
-                    : null,
-                boxShadow: part != null
-                    ? const [
-                        BoxShadow(
-                          color: AppColors.foreground,
-                          offset: Offset(0, 6),
-                          blurRadius: 0,
+          child: Stack(
+            clipBehavior: Clip.none,
+            alignment: Alignment.center,
+            children: [
+              // The slot lights up when a tile hovers over it.
+              AnimatedScale(
+                duration: AppMotion.normal,
+                curve: AppMotion.springy,
+                scale: over ? 1.08 : 1,
+                child: part != null
+                    ? PopIn(
+                        key: ValueKey('f$round-$index'),
+                        duration: const Duration(milliseconds: 380),
+                        child: ToySurface(
+                          color: AppColors.teal,
+                          radius: AppRadius.lg,
+                          constraints: BoxConstraints.tightFor(
+                            width: width,
+                            height: height,
+                          ),
+                          child: Center(
+                            child: Text(
+                              part,
+                              style: display(three ? 38 : 46),
+                            ),
+                          ),
                         ),
-                      ]
-                    : null,
+                      )
+                    : CustomPaint(
+                        foregroundPainter: DashedPainter(radius: 28),
+                        child: AnimatedContainer(
+                          duration: AppMotion.normal,
+                          width: width,
+                          height: height,
+                          decoration: BoxDecoration(
+                            color: over
+                                ? AppColors.yellow
+                                : AppColors.card.withValues(alpha: 0.75),
+                            borderRadius: BorderRadius.circular(AppRadius.xl - 2),
+                            boxShadow: over
+                                ? [
+                                    BoxShadow(
+                                      color: AppColors.yellow.withValues(
+                                        alpha: 0.7,
+                                      ),
+                                      blurRadius: 18,
+                                      spreadRadius: 3,
+                                    ),
+                                  ]
+                                : null,
+                          ),
+                          child: Center(
+                            child: Icon(
+                              Icons.add_rounded,
+                              size: 34,
+                              color: AppColors.foreground.withValues(
+                                alpha: 0.35,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
               ),
-              child: Text(part ?? '_', style: display(three ? 35 : 42)),
-            ),
+              Positioned.fill(
+                child: SparkleBurst(burst: bursts[index] ?? 0, radius: 70),
+              ),
+            ],
           ),
         );
       },
@@ -456,31 +575,33 @@ class _GameScreenState extends State<GameScreen> {
 
   Widget _answer(Word w) {
     return SizedBox(
-      height: complete ? 52 : 32,
+      height: 56,
       child: Center(
-        child: Text(
-          complete
-              ? w.text
-              : [for (var i = 0; i < w.parts.length; i++) filled[i] ?? '___']
+        child: complete
+            ? PopIn(
+                key: ValueKey('ans$round'),
+                child: Text(w.text, style: display(AppText.hero, height: 1)),
+              )
+            : Text(
+                [for (var i = 0; i < w.parts.length; i++) filled[i] ?? '___']
                     .join(' · '),
-          style: complete
-              ? display(44, height: 1)
-              : display(22, color: AppColors.muted),
-        ),
+                style: display(AppText.large, color: AppColors.muted),
+              ),
       ),
     );
   }
 
+  /// A syllable block: glossy, chunky, like a candy-colored toy block.
   Widget _tileFace(Tile t, double width, {VoidCallback? onTap}) {
     return SizedBox(
       width: width,
       child: ToyButton(
-        color: retry == t.id ? AppColors.pink : t.color,
-        radius: 23,
-        minHeight: 74,
+        color: retry == t.id ? AppColors.blush : t.color,
+        radius: AppRadius.lg - 3,
+        minHeight: 78,
         padding: const EdgeInsets.all(6),
         onTap: onTap,
-        child: Text(t.part, style: display(29)),
+        child: Text(t.part, style: display(AppText.heading + 3)),
       ),
     );
   }
@@ -496,16 +617,23 @@ class _GameScreenState extends State<GameScreen> {
         if (i >= 0) attempt(t, i);
       },
     );
+    face = Shake(shakes: shakes[t.id] ?? 0, child: face);
     if (hinted) {
-      // yellow ring around the tile that the hint is pointing at
-      face = DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(26),
-          boxShadow: const [
-            BoxShadow(color: AppColors.yellow, spreadRadius: 5, blurRadius: 0),
-          ],
+      // pulsing yellow glow around the tile the hint points at
+      face = Pulse(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AppRadius.xl - 2),
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.yellow.withValues(alpha: 0.9),
+                spreadRadius: 5,
+                blurRadius: 14,
+              ),
+            ],
+          ),
+          child: face,
         ),
-        child: face,
       );
     }
     return Visibility(
@@ -515,62 +643,67 @@ class _GameScreenState extends State<GameScreen> {
       maintainState: true,
       child: Draggable<Tile>(
         data: t,
-        onDragStarted: () => speak(t.part),
+        onDragStarted: () {
+          HapticFeedback.selectionClick();
+          speak(t.part);
+        },
         feedback: Material(
           type: MaterialType.transparency,
-          child: Transform.rotate(angle: -0.12, child: _tileFace(t, width)),
+          child: Transform.rotate(
+            angle: -0.1,
+            child: Transform.scale(scale: 1.1, child: _tileFace(t, width)),
+          ),
         ),
-        childWhenDragging: SizedBox(width: width, height: 80),
+        childWhenDragging: Opacity(
+          opacity: 0.25,
+          child: _tileFace(t, width),
+        ),
         child: face,
       ),
     );
   }
 
+  /// The tarsier with a speech bubble, and the hint button.
   Widget _feedbackRow() {
     final message = feedback == 'correct'
-        ? 'Maayo kaayo!'
+        ? (round.isEven ? S.praise1 : S.praise2)
         : feedback == 'retry'
-        ? 'Sulayi pag-usab'
-        : 'Ihiusa nato!';
-    final bannerColor = feedback == 'correct'
+        ? S.tryAgainGently
+        : S.letsJoin;
+    final bubbleColor = feedback == 'correct'
         ? AppColors.accent
         : feedback == 'retry'
         ? AppColors.blush
-        : AppColors.secondary;
+        : AppColors.card;
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
+        Mascot(
+          width: 96,
+          shadow: true,
+          mood: feedback == 'correct'
+              ? MascotMood.cheer
+              : feedback == 'retry'
+              ? MascotMood.thinking
+              : MascotMood.idle,
+        ),
+        const SizedBox(width: AppSpace.md),
         Expanded(
-          child: ToySurface(
-            color: bannerColor,
-            radius: AppRadius.lg,
-            depth: AppShadow.medium,
-            constraints: const BoxConstraints(minHeight: 74),
-            padding: const EdgeInsets.all(7),
-            child: Row(
-              children: [
-                Mascot(
-                  width: 55,
-                  height: 58,
-                  mood: feedback == 'correct'
-                      ? MascotMood.happy
-                      : feedback == 'retry'
-                      ? MascotMood.thinking
-                      : MascotMood.idle,
-                ),
-                const SizedBox(width: 7),
-                Expanded(
-                  child: Text(message, style: display(20, height: 1.15)),
-                ),
-                if (feedback == 'correct')
-                  const Icon(Icons.check, size: 22, color: AppColors.foreground),
-                if (feedback == 'retry')
-                  const Icon(Icons.repeat, size: 22, color: AppColors.foreground),
-              ],
+          child: SpeechBubble(
+            color: bubbleColor,
+            minHeight: 62,
+            child: AnimatedSwitcher(
+              duration: AppMotion.normal,
+              child: Text(
+                message,
+                key: ValueKey(message),
+                style: display(AppText.large, height: 1.15),
+              ),
             ),
           ),
         ),
         if (!complete) ...[
-          const SizedBox(width: 9),
+          const SizedBox(width: AppSpace.sm),
           ToyButton(
             circle: true,
             size: AppSize.iconButton,
@@ -578,8 +711,8 @@ class _GameScreenState extends State<GameScreen> {
             color: AppColors.yellow,
             onTap: showHint,
             child: const Icon(
-              Icons.lightbulb_outline,
-              size: 26,
+              Icons.lightbulb_rounded,
+              size: 28,
               color: AppColors.foreground,
             ),
           ),
@@ -597,85 +730,111 @@ class _GameScreenState extends State<GameScreen> {
     return Expanded(
       child: ToyButton(
         color: color,
-        radius: 19,
-        minHeight: 58,
+        radius: AppRadius.md,
+        minHeight: 64,
+        depth: AppShadow.small,
         padding: const EdgeInsets.all(8),
         onTap: onTap,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 22, color: AppColors.foreground),
+            Icon(icon, size: 24, color: AppColors.foreground),
             const SizedBox(height: 3),
-            Text(label, style: display(14, height: 1.1)),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(label, style: display(AppText.small, height: 1.1)),
+            ),
           ],
         ),
       ),
     );
   }
 
+  /// The parent's corner (only in family mode).
   Widget _helpPanel(Word w) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const DashedLine(),
-        const SizedBox(height: 14),
-        Row(
-          children: [
-            const Icon(Icons.people_outline, size: 24, color: AppColors.foreground),
-            const SizedBox(width: 8),
-            Text('Tabang sa Ginikanan', style: display(22, height: 1.2)),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            _helpButton(Icons.lightbulb_outline, 'Tabang', AppColors.yellow, showHint),
-            const SizedBox(width: 8),
-            _helpButton(
-              Icons.mic_none,
-              'Imong tingog',
-              AppColors.card,
-              () => comingSoon(context),
-            ),
-            const SizedBox(width: 8),
-            _helpButton(
-              Icons.menu_book_outlined,
-              'Basaha kini',
-              AppColors.teal,
-              () => speakWord(w),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        // The whole row is tappable (not just the tiny box) so it is easy to hit.
-        Semantics(
-          checked: turns,
-          label: 'Magpulipuli ta og turno',
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => setState(() {
-              turns = !turns;
-              parentFirst = false;
-            }),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: AppSize.minTap),
-              child: ExcludeSemantics(
-                child: Row(
-                  children: [
-                    IgnorePointer(
-                      child: Checkbox(value: turns, onChanged: (_) {}),
-                    ),
-                    const SizedBox(width: AppSpace.xs),
-                    Expanded(
-                      child: Text('Magpulipuli ta og turno', style: body(13)),
-                    ),
-                  ],
+    return ToySurface(
+      color: AppColors.secondary,
+      radius: AppRadius.xl,
+      depth: AppShadow.small,
+      padding: const EdgeInsets.all(AppSpace.lg),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.family_restroom_rounded,
+                size: 26,
+                color: AppColors.foreground,
+              ),
+              const SizedBox(width: AppSpace.sm),
+              Expanded(
+                child: Text(
+                  'Tabang sa Ginikanan',
+                  style: display(AppText.large, height: 1.2),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpace.md),
+          Row(
+            children: [
+              _helpButton(
+                Icons.lightbulb_rounded,
+                'Tabang',
+                AppColors.yellow,
+                showHint,
+              ),
+              const SizedBox(width: AppSpace.sm),
+              _helpButton(
+                Icons.mic_rounded,
+                'Imong tingog',
+                AppColors.card,
+                () => comingSoon(context),
+              ),
+              const SizedBox(width: AppSpace.sm),
+              _helpButton(
+                Icons.menu_book_rounded,
+                'Basaha kini',
+                AppColors.teal,
+                () => speakWord(w),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpace.sm),
+          // The whole row is tappable (not just the small box).
+          Semantics(
+            checked: turns,
+            label: 'Magpulipuli ta og turno',
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => setState(() {
+                turns = !turns;
+                parentFirst = false;
+              }),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: AppSize.minTap),
+                child: ExcludeSemantics(
+                  child: Row(
+                    children: [
+                      IgnorePointer(
+                        child: Checkbox(value: turns, onChanged: (_) {}),
+                      ),
+                      const SizedBox(width: AppSpace.xs),
+                      Expanded(
+                        child: Text(
+                          'Magpulipuli ta og turno',
+                          style: body(AppText.small),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

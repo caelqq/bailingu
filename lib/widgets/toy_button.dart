@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../theme/app_theme.dart';
 
@@ -62,7 +63,12 @@ class _ToyButtonState extends State<ToyButton> {
         onTapDown: enabled ? (_) => _set(true) : null,
         onTapUp: enabled ? (_) => _set(false) : null,
         onTapCancel: enabled ? () => _set(false) : null,
-        onTap: widget.onTap,
+        onTap: enabled
+            ? () {
+                HapticFeedback.lightImpact(); // a tiny buzz on phones
+                widget.onTap!();
+              }
+            : null,
         child: AnimatedContainer(
           duration: AppMotion.fast,
           curve: AppMotion.standard,
@@ -77,10 +83,8 @@ class _ToyButtonState extends State<ToyButton> {
             minHeight: widget.minHeight ?? minSide ?? 0,
             minWidth: minSide ?? 0,
           ),
-          padding: widget.circle ? EdgeInsets.zero : widget.padding,
-          alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: widget.color,
+            gradient: AppGradients.gloss(widget.color),
             shape: widget.circle ? BoxShape.circle : BoxShape.rectangle,
             borderRadius: widget.circle
                 ? null
@@ -91,9 +95,58 @@ class _ToyButtonState extends State<ToyButton> {
             ),
             boxShadow: AppShadow.hard(shadow),
           ),
-          child: ExcludeSemantics(child: widget.child),
+          child: CustomPaint(
+            // the shiny highlight along the top edge
+            foregroundPainter: _GlossPainter(
+              circle: widget.circle,
+              radius: widget.radius,
+            ),
+            child: Padding(
+              padding: widget.circle ? EdgeInsets.zero : widget.padding,
+              child: Center(
+                widthFactor: widget.circle ? null : 1,
+                heightFactor: widget.circle ? null : 1,
+                child: ExcludeSemantics(child: widget.child),
+              ),
+            ),
+          ),
         ),
       ),
     );
   }
+}
+
+/// Draws a soft white shine just inside the top edge of a toy part.
+class _GlossPainter extends CustomPainter {
+  const _GlossPainter({required this.circle, required this.radius});
+  final bool circle;
+  final double radius;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = const Color(0x66FFFFFF)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 5
+      ..strokeCap = StrokeCap.round;
+    if (circle) {
+      final r = size.width / 2 - 9;
+      canvas.drawArc(
+        Rect.fromCircle(center: size.center(Offset.zero), radius: r),
+        -2.5,
+        0.9,
+        false,
+        paint,
+      );
+    } else {
+      final inset = (radius.clamp(10.0, 40.0)) * 0.75;
+      if (size.width > inset * 2 + 6) {
+        canvas.drawLine(Offset(inset, 7), Offset(size.width - inset, 7), paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _GlossPainter old) =>
+      old.circle != circle || old.radius != radius;
 }
