@@ -1,28 +1,34 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
-
 import 'tokens.dart';
 
 export 'tokens.dart';
 
-/// Headline font (Baloo 2).
+/// Headline font (Baloo 2, bundled in assets/fonts, so nothing is downloaded).
 TextStyle display(
   double size, {
   Color color = AppColors.foreground,
   double? height,
-}) => GoogleFonts.baloo2(
+}) => TextStyle(
+  fontFamily: 'Baloo2',
   fontSize: size,
   fontWeight: FontWeight.w800,
+  fontVariations: const [FontVariation('wght', 800)],
   color: color,
   height: height,
 );
 
-/// Body font (Nunito).
+/// Body font (Nunito, bundled).
 TextStyle body(
   double size, {
   Color color = AppColors.foreground,
   FontWeight weight = FontWeight.w800,
-}) => GoogleFonts.nunito(fontSize: size, fontWeight: weight, color: color);
+}) => TextStyle(
+  fontFamily: 'Nunito',
+  fontSize: size,
+  fontWeight: weight,
+  fontVariations: [FontVariation('wght', weight.value.toDouble())],
+  color: color,
+);
 
 /// The app-wide Material theme, so nothing falls back to default blue/purple.
 ThemeData buildAppTheme() {

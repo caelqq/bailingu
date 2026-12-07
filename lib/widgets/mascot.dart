@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../services/settings.dart';
 import '../theme/app_theme.dart';
+import 'fx.dart';
 
 /// How the tarsier feels. Each mood is shown with movement and face changes.
 enum MascotMood {
@@ -37,27 +38,22 @@ class Mascot extends StatefulWidget {
   State<Mascot> createState() => _MascotState();
 }
 
-class _MascotState extends State<Mascot> with SingleTickerProviderStateMixin {
+class _MascotState extends State<Mascot> {
   // 8.4 seconds is a multiple of every rhythm below, so the loop never jumps.
   static const _loop = 8.4;
-  late final AnimationController _c = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 8400),
-  );
+  late final AmbientClock _c = AmbientClock(const Duration(milliseconds: 8400));
   bool _still = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final still = reduceMotion(context);
-    if (still != _still || !_c.isAnimating && !still) {
-      _still = still;
-      if (still) {
-        _c.stop();
-        _c.value = 0;
-      } else {
-        _c.repeat();
-      }
+    _still = reduceMotion(context);
+    if (_still) {
+      _c.reset();
+    } else if (TickerMode.valuesOf(context).enabled) {
+      _c.start(); // runs only while the screen is showing
+    } else {
+      _c.stop();
     }
   }
 
@@ -413,10 +409,14 @@ class BrandLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Decode at the size shown (the file is 1024 px; 46 px needs far less).
+    final px = (size * MediaQuery.devicePixelRatioOf(context)).ceil();
     return Image.asset(
       'assets/basahay_logo.png',
       width: size,
       height: size,
+      cacheWidth: px,
+      filterQuality: FilterQuality.medium,
       semanticLabel: 'Basahay',
       errorBuilder: (context, error, stack) => SizedBox(
         width: size,

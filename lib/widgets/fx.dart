@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 
 import '../services/settings.dart';
@@ -128,11 +130,9 @@ class Pulse extends StatefulWidget {
   State<Pulse> createState() => _PulseState();
 }
 
-class _PulseState extends State<Pulse> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 700),
-  );
+class _PulseState extends State<Pulse> {
+  // One full swell and shrink every 1.4 s, on the shared ambient clock.
+  final _c = AmbientClock(const Duration(milliseconds: 1400));
 
   @override
   void didChangeDependencies() {
@@ -148,10 +148,13 @@ class _PulseState extends State<Pulse> with SingleTickerProviderStateMixin {
 
   void _sync() {
     if (widget.active && !reduceMotion(context)) {
-      if (!_c.isAnimating) _c.repeat(reverse: true);
+      if (TickerMode.valuesOf(context).enabled) {
+        _c.start();
+      } else {
+        _c.stop();
+      }
     } else {
-      _c.stop();
-      _c.value = 0;
+      _c.reset();
     }
   }
 
@@ -166,8 +169,10 @@ class _PulseState extends State<Pulse> with SingleTickerProviderStateMixin {
     return AnimatedBuilder(
       animation: _c,
       child: widget.child,
-      builder: (context, child) =>
-          Transform.scale(scale: 1 + 0.06 * _c.value, child: child),
+      builder: (context, child) {
+        final tri = 1 - (2 * _c.value - 1).abs(); // 0..1..0
+        return Transform.scale(scale: 1 + 0.06 * tri, child: child);
+      },
     );
   }
 }
@@ -263,4 +268,62 @@ class _SparklePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _SparklePainter old) => old.t != t;
+}
+
+/// A slow looping clock for ambient (always-on, decorative) animation.
+///
+/// All clocks share ONE timer that ticks about 30 times a second, so every
+/// ambient animation on screen (scenery, tarsier, floating landmarks) is
+/// drawn in the same frame. Gentle motion looks the same, but the computer
+/// draws far fewer frames than with a separate animation per widget.
+/// Call [start] / [stop] as the screen becomes visible or hidden; when no
+/// clock is running, no timer runs and nothing is redrawn.
+class AmbientClock extends ChangeNotifier implements ValueListenable<double> {
+  AmbientClock(this.period);
+  final Duration period;
+
+  static const _step = Duration(milliseconds: 33);
+  static final Stopwatch _watch = Stopwatch()..start();
+  static final Set<AmbientClock> _running = {};
+  static Timer? _timer;
+
+  double _value = 0;
+
+  /// Where we are in the loop, 0..1.
+  @override
+  double get value => _value;
+
+  bool get running => _running.contains(this);
+
+  void start() {
+    if (!_running.add(this)) return;
+    _timer ??= Timer.periodic(_step, (_) {
+      final now = _watch.elapsedMicroseconds;
+      for (final c in _running.toList()) {
+        c._value = (now % c.period.inMicroseconds) / c.period.inMicroseconds;
+        c.notifyListeners();
+      }
+    });
+  }
+
+  void stop() {
+    _running.remove(this);
+    if (_running.isEmpty) {
+      _timer?.cancel();
+      _timer = null;
+    }
+  }
+
+  /// Back to the start of the loop (used when motion is switched off).
+  void reset() {
+    stop();
+    _value = 0;
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    stop();
+    super.dispose();
+  }
 }

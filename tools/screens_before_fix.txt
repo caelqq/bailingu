@@ -1,0 +1,3 @@
+iring_340|/game?word=iring&w=340|1000|900
+iring_360|/game?word=iring&w=360|1000|900
+iring_390|/game?word=iring&w=390|1000|900

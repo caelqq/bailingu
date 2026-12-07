@@ -96,3 +96,20 @@ Check layouts in a browser instead (`flutter run -d web-server`).
 - **Words** is a sticker book (collected vs locked). **Games** explains the family games in solo mode instead of hiding them.
 - **Screenshots**: `tools/screenshots.sh` (see `docs/screens/`). Build with `--dart-define=SHOTS=true` to enable test links such as `/#/game?coop=1&fill=1` and `/#/progress?demo=1`. Normal builds ignore these.
 - `tools/serve.ps1` serves `build/web` on port 8765 for the screenshots.
+
+## Layout and overflow (fixes after the phone-width report)
+- Syllable tiles size themselves from the available width (`_minTile` 68 px); if four will not fit in one row they flow into two centered rows. Labels use `FittedBox(scaleDown)`, one line, no wrap.
+- `WeekChart` measures its label boxes with the text scale, so bars never push past the box.
+- Test any width/scale with SHOTS builds: `/#/game?word=iring&w=340&ts=1.3`.
+- `tools/overflow_sweep.sh` loads every screen at 340/360/390 px and text scale 1.0/1.3 in a DEBUG server and fails on any "RenderFlex overflowed" console message (last run: 102/102 clean).
+
+## Performance (what was slow, what changed)
+Measured with `tools/perf_measure.sh` (headless Chrome, release build with `--dart-define=PERF=true`).
+- **Debug mode is the big one.** `flutter run -d chrome` (debug) needs about 14 s to the first frame (about 1,000 script files); release needs about 1.1 s. Use `tools/run_demo.ps1` for demos.
+- Fonts are bundled (`assets/fonts`, variable Baloo 2 and Nunito, OFL licences beside them); `google_fonts` was removed, nothing is downloaded at start.
+- Scenery: still layer (sky, hills, trees) is painted once; clouds and fireflies are a small separate layer. Fireflies 16 to 8 (night 26 to 12).
+- All ambient animation (scenery, tarsier, landmark float, Pulse) runs on ONE shared `AmbientClock` (about 30 ticks per second), so each frame is drawn once for all of them, and nothing ticks on hidden tabs.
+- Tab shell keeps tabs alive (`IndexedStack`, built on first visit, `TickerMode` pauses hidden ones): scenery is not rebuilt on tab change and Entrance animations play once.
+- Logo is decoded at the size shown; unused `mascot.png` is no longer bundled.
+- `PerfMonitor` (`services/perf.dart`): after 40 slow frames (over 24 ms) in a row it switches on "light effects" (no fireflies, clouds still, landmarks do not float). Parent can also set `AppSettings.lightPref` (the settings screen arrives in Stage B, next to reduce motion).
+- Web renderer: the wasm build (`flutter build web --wasm`) measured the same as the default; no change recommended.

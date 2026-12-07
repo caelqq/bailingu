@@ -122,10 +122,17 @@ class HomeScreen extends StatelessWidget {
         const BrandLogo(size: 46),
         const SizedBox(width: AppSpace.sm),
         Expanded(
-          child: Text(
-            'Basahay',
-            style: display(AppText.title),
-            overflow: TextOverflow.ellipsis,
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                'Basahay',
+                maxLines: 1,
+                softWrap: false,
+                style: display(AppText.title),
+              ),
+            ),
           ),
         ),
         if (app.streak > 0) ...[
@@ -146,16 +153,12 @@ class JourneyMap extends StatefulWidget {
   State<JourneyMap> createState() => _JourneyMapState();
 }
 
-class _JourneyMapState extends State<JourneyMap>
-    with TickerProviderStateMixin {
+class _JourneyMapState extends State<JourneyMap> with TickerProviderStateMixin {
   static const _mapHeight = 590.0;
   static const _art = 104.0;
 
   /// The slow up-and-down float of the landmarks.
-  late final AnimationController _float = AnimationController(
-    vsync: this,
-    duration: const Duration(seconds: 4),
-  );
+  late final AmbientClock _float = AmbientClock(const Duration(seconds: 4));
 
   /// The tarsier's hop from one stop to the next.
   late final AnimationController _hop = AnimationController(
@@ -168,17 +171,32 @@ class _JourneyMapState extends State<JourneyMap>
   bool _hopping = false;
 
   @override
+  void initState() {
+    super.initState();
+    AppSettings.lightPref.addListener(_syncFloat);
+    AppSettings.lightAuto.addListener(_syncFloat);
+  }
+
+  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (reduceMotion(context)) {
+    _syncFloat();
+  }
+
+  void _syncFloat() {
+    if (reduceMotion(context) || lightEffects()) {
+      _float.reset();
+    } else if (TickerMode.valuesOf(context).enabled) {
+      _float.start();
+    } else {
       _float.stop();
-    } else if (!_float.isAnimating) {
-      _float.repeat();
     }
   }
 
   @override
   void dispose() {
+    AppSettings.lightPref.removeListener(_syncFloat);
+    AppSettings.lightAuto.removeListener(_syncFloat);
     _float.dispose();
     _hop.dispose();
     super.dispose();
@@ -262,97 +280,123 @@ class _JourneyMapState extends State<JourneyMap>
           ),
           child: child,
         ),
-        child: Semantics(
-          button: true,
-          label: locked
-              ? '${s.label}, naka-lock'
-              : s.state == _StopState.soon
-              ? '${s.label}, hapit na'
-              : s.label,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => _tap(i),
-            child: ExcludeSemantics(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      ColorFiltered(
-                        colorFilter: locked
-                            ? const ColorFilter.matrix([
-                                0.4, 0.4, 0.1, 0, 60,
-                                0.4, 0.4, 0.1, 0, 60,
-                                0.4, 0.4, 0.1, 0, 60,
-                                0, 0, 0, 0.9, 0,
-                              ])
-                            : const ColorFilter.mode(
-                                Colors.transparent,
-                                BlendMode.dst,
-                              ),
-                        child: LandmarkArt(kind: s.kind, size: _art),
-                      ),
-                      if (locked)
-                        const Positioned(
-                          right: -2,
-                          top: 28,
-                          child: _RoundBadge(
-                            child: Icon(
-                              Icons.lock_rounded,
-                              size: 16,
-                              color: AppColors.foreground,
-                            ),
-                          ),
-                        ),
-                      if (s.state == _StopState.soon)
-                        const Positioned(
-                          right: -2,
-                          top: 28,
-                          child: _RoundBadge(
-                            child: Icon(
-                              Icons.hourglass_top_rounded,
-                              size: 16,
-                              color: AppColors.foreground,
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 2),
-                  ToySurface(
-                    radius: AppRadius.md,
-                    borderWidth: AppBorder.thin,
-                    depth: AppShadow.tiny,
-                    color: locked ? AppColors.secondary : AppColors.card,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpace.md,
-                      vertical: 1,
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
+        child: RepaintBoundary(
+          child: Semantics(
+            button: true,
+            label: locked
+                ? '${s.label}, naka-lock'
+                : s.state == _StopState.soon
+                ? '${s.label}, hapit na'
+                : s.label,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => _tap(i),
+              child: ExcludeSemantics(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Stack(
+                      clipBehavior: Clip.none,
                       children: [
-                        Text(s.label, style: display(AppText.normal + 1)),
-                        if (badge != null) ...[
-                          const SizedBox(width: 6),
-                          if (s.kind == LandmarkKind.dula)
-                            const Icon(
-                              Icons.star_rounded,
-                              size: 16,
-                              color: AppColors.foreground,
-                            ),
-                          Text(
-                            badge,
-                            style: display(
-                              AppText.small,
-                              color: AppColors.muted,
+                        ColorFiltered(
+                          colorFilter: locked
+                              ? const ColorFilter.matrix([
+                                  0.4,
+                                  0.4,
+                                  0.1,
+                                  0,
+                                  60,
+                                  0.4,
+                                  0.4,
+                                  0.1,
+                                  0,
+                                  60,
+                                  0.4,
+                                  0.4,
+                                  0.1,
+                                  0,
+                                  60,
+                                  0,
+                                  0,
+                                  0,
+                                  0.9,
+                                  0,
+                                ])
+                              : const ColorFilter.mode(
+                                  Colors.transparent,
+                                  BlendMode.dst,
+                                ),
+                          child: LandmarkArt(kind: s.kind, size: _art),
+                        ),
+                        if (locked)
+                          const Positioned(
+                            right: -2,
+                            top: 28,
+                            child: _RoundBadge(
+                              child: Icon(
+                                Icons.lock_rounded,
+                                size: 16,
+                                color: AppColors.foreground,
+                              ),
                             ),
                           ),
-                        ],
+                        if (s.state == _StopState.soon)
+                          const Positioned(
+                            right: -2,
+                            top: 28,
+                            child: _RoundBadge(
+                              child: Icon(
+                                Icons.hourglass_top_rounded,
+                                size: 16,
+                                color: AppColors.foreground,
+                              ),
+                            ),
+                          ),
                       ],
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 2),
+                    ToySurface(
+                      radius: AppRadius.md,
+                      borderWidth: AppBorder.thin,
+                      depth: AppShadow.tiny,
+                      color: locked ? AppColors.secondary : AppColors.card,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpace.md,
+                        vertical: 1,
+                      ),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              s.label,
+                              maxLines: 1,
+                              softWrap: false,
+                              style: display(AppText.normal + 1),
+                            ),
+                            if (badge != null) ...[
+                              const SizedBox(width: 6),
+                              if (s.kind == LandmarkKind.dula)
+                                const Icon(
+                                  Icons.star_rounded,
+                                  size: 16,
+                                  color: AppColors.foreground,
+                                ),
+                              Text(
+                                badge,
+                                style: display(
+                                  AppText.small,
+                                  color: AppColors.muted,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -433,7 +477,11 @@ class _PathPainter extends CustomPainter {
       final c = Offset(x * w, y * h);
       canvas.drawRRect(
         RRect.fromRectAndRadius(
-          Rect.fromCenter(center: c + Offset(0, 22 * s), width: 12 * s, height: 44 * s),
+          Rect.fromCenter(
+            center: c + Offset(0, 22 * s),
+            width: 12 * s,
+            height: 44 * s,
+          ),
           Radius.circular(4 * s),
         ),
         Paint()..color = AppColors.trunk,

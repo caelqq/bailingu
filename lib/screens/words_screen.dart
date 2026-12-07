@@ -336,13 +336,22 @@ class WordCard extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Expanded(
-                      child: Text(
-                        locked ? '???' : word.text,
-                        style: display(
-                          AppText.title - 1,
-                          color: locked ? AppColors.muted : AppColors.foreground,
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            locked ? '???' : word.text,
+                            maxLines: 1,
+                            softWrap: false,
+                            style: display(
+                              AppText.title - 1,
+                              color: locked
+                                  ? AppColors.muted
+                                  : AppColors.foreground,
+                            ),
+                          ),
                         ),
-                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
                     Opacity(

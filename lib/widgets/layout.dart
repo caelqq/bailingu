@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
+import '../services/demo.dart';
 import 'fx.dart';
 import 'mascot.dart';
 import 'scenery.dart';
@@ -61,6 +62,34 @@ class PhoneShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.of(context).size;
+    final forced = kShots ? debugPhoneWidth.value : null;
+    if (forced != null) {
+      // Screenshot test: a phone of exactly this width, centered.
+      return Scaffold(
+        backgroundColor: AppColors.forestNight,
+        body: Align(
+          child: SizedBox(
+            width: forced,
+            height: size.height,
+            child: MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                size: Size(forced, size.height),
+                textScaler: TextScaler.linear(debugTextScale.value),
+              ),
+              child: ColoredBox(
+                color: AppColors.background,
+                child: Stack(
+                  children: [
+                    Positioned.fill(child: SceneBackground(kind: scene)),
+                    SafeArea(child: child),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     final wide = size.width > AppSize.phoneMaxWidth + 40;
     final inner = Stack(
       children: [

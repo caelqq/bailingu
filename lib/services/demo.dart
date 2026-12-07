@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 import '../models/word.dart';
 import 'app_state.dart';
 
@@ -33,3 +35,9 @@ void seedDemo() {
     ),
   );
 }
+
+/// Screenshots only: pretend the phone is this wide (e.g. ?w=340).
+final ValueNotifier<double?> debugPhoneWidth = ValueNotifier<double?>(null);
+
+/// Screenshots only: text size (e.g. ?ts=1.3).
+final ValueNotifier<double> debugTextScale = ValueNotifier<double>(1);

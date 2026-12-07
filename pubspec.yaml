@@ -12,7 +12,6 @@ dependencies:
     sdk: flutter
 
   cupertino_icons: ^1.0.8
-  google_fonts: ^9.0.0
   flutter_svg: ^2.3.0
   flutter_tts: ^4.2.5
   audioplayers: ^6.1.0
@@ -33,8 +32,17 @@ flutter:
 
   assets:
     - assets/basahay_logo.png
-    - assets/mascot.png
     - assets/audio/
+
+  # Fonts are bundled (variable fonts, licence files beside them) so the app
+  # never waits for a download.
+  fonts:
+    - family: Baloo2
+      fonts:
+        - asset: assets/fonts/Baloo2.ttf
+    - family: Nunito
+      fonts:
+        - asset: assets/fonts/Nunito.ttf
 
 flutter_launcher_icons:
   image_path: "assets/basahay_logo.png"

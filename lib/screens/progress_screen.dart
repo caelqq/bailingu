@@ -63,14 +63,14 @@ class ProgressScreen extends StatelessWidget {
                   Row(
                     children: [
                       Expanded(
-                        child: Text(
-                          S.weekGames,
-                          style: display(AppText.large),
-                        ),
+                        child: Text(S.weekGames, style: display(AppText.large)),
                       ),
                       Text(
                         '${week.length}',
-                        style: display(AppText.display, color: AppColors.primary),
+                        style: display(
+                          AppText.display,
+                          color: AppColors.primary,
+                        ),
                       ),
                     ],
                   ),
@@ -186,7 +186,10 @@ class ProgressScreen extends StatelessWidget {
                       Text(S.streakDays, style: display(AppText.normal)),
                     ],
                   )
-                : Text(S.streakStart, style: display(AppText.large, height: 1.2)),
+                : Text(
+                    S.streakStart,
+                    style: display(AppText.large, height: 1.2),
+                  ),
           ),
         ],
       ),
@@ -246,7 +249,10 @@ class ProgressScreen extends StatelessWidget {
                           const SizedBox(width: 6),
                           Text(
                             '×${counts[c]}',
-                            style: body(AppText.caption, color: AppColors.muted),
+                            style: body(
+                              AppText.caption,
+                              color: AppColors.muted,
+                            ),
                           ),
                         ],
                       ],
@@ -320,11 +326,15 @@ class WeekChart extends StatelessWidget {
     final top = math.max(1, values.reduce(math.max));
     final today = DateTime.now();
     const barArea = 110.0;
+    final scaler = MediaQuery.textScalerOf(context);
+    // Room for one text line, measured with the current text scale.
+    final valueH = scaler.scale(AppText.normal) * 1.7;
+    final dayH = scaler.scale(AppText.caption) * 1.7;
     return Semantics(
       label: 'Dula matag adlaw: ${values.join(', ')}',
       child: ExcludeSemantics(
         child: SizedBox(
-          height: barArea + 64,
+          height: valueH + 2 + barArea + 6 + dayH,
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
@@ -336,6 +346,8 @@ class WeekChart extends StatelessWidget {
                     barArea,
                     i == values.length - 1,
                     _days[today.subtract(Duration(days: 6 - i)).weekday - 1],
+                    valueH,
+                    dayH,
                   ),
                 ),
             ],
@@ -345,47 +357,80 @@ class WeekChart extends StatelessWidget {
     );
   }
 
-  Widget _bar(int v, int top, double area, bool isToday, String label) {
+  Widget _bar(
+    int v,
+    int top,
+    double area,
+    bool isToday,
+    String label,
+    double valueH,
+    double dayH,
+  ) {
     final h = v == 0 ? 8.0 : 14 + (area - 14) * v / top;
     return Column(
-      mainAxisAlignment: MainAxisAlignment.end,
       children: [
-        Text(
-          v == 0 ? '' : '$v',
-          style: display(AppText.normal, color: AppColors.muted),
+        SizedBox(
+          height: valueH,
+          child: Center(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                v == 0 ? '' : '$v',
+                maxLines: 1,
+                softWrap: false,
+                style: display(AppText.normal, color: AppColors.muted),
+              ),
+            ),
+          ),
         ),
         const SizedBox(height: 2),
-        TweenAnimationBuilder<double>(
-          tween: Tween(begin: 0, end: h),
-          duration: AppMotion.entrance,
-          curve: AppMotion.springy,
-          builder: (context, height, _) => Container(
-            width: 26,
-            height: height,
-            decoration: BoxDecoration(
-              gradient: AppGradients.gloss(
-                v == 0
-                    ? AppColors.secondary
-                    : isToday
-                    ? AppColors.primary
-                    : AppColors.teal,
-              ),
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(
-                color: v == 0
-                    ? AppColors.foreground.withValues(alpha: 0.2)
-                    : AppColors.foreground,
-                width: AppBorder.thin,
+        SizedBox(
+          height: area,
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0, end: h),
+              duration: AppMotion.entrance,
+              curve: AppMotion.springy,
+              builder: (context, height, _) => Container(
+                width: 26,
+                height: height.clamp(0.0, area),
+                decoration: BoxDecoration(
+                  gradient: AppGradients.gloss(
+                    v == 0
+                        ? AppColors.secondary
+                        : isToday
+                        ? AppColors.primary
+                        : AppColors.teal,
+                  ),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: v == 0
+                        ? AppColors.foreground.withValues(alpha: 0.2)
+                        : AppColors.foreground,
+                    width: AppBorder.thin,
+                  ),
+                ),
               ),
             ),
           ),
         ),
         const SizedBox(height: 6),
-        Text(
-          label,
-          style: body(
-            AppText.caption,
-            color: isToday ? AppColors.foreground : AppColors.muted,
+        SizedBox(
+          height: dayH,
+          child: Center(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                maxLines: 1,
+                softWrap: false,
+                style: body(
+                  AppText.caption,
+                  color: isToday ? AppColors.foreground : AppColors.muted,
+                ),
+              ),
+            ),
           ),
         ),
       ],
@@ -428,7 +473,10 @@ class StatCard extends StatelessWidget {
           Text(value, style: display(AppText.display + 4, height: 1.05)),
           Text(
             title,
-            style: body(AppText.small, weight: FontWeight.w700).copyWith(height: 1.2),
+            style: body(
+              AppText.small,
+              weight: FontWeight.w700,
+            ).copyWith(height: 1.2),
           ),
         ],
       ),
@@ -471,12 +519,19 @@ class _Sticker extends StatelessWidget {
             Text(
               name,
               textAlign: TextAlign.center,
-              style: body(AppText.caption, color: unlocked ? AppColors.foreground : AppColors.muted),
+              style: body(
+                AppText.caption,
+                color: unlocked ? AppColors.foreground : AppColors.muted,
+              ),
             ),
             if (!unlocked)
               Text(
                 '$need ★',
-                style: body(AppText.caption, color: AppColors.muted, weight: FontWeight.w600),
+                style: body(
+                  AppText.caption,
+                  color: AppColors.muted,
+                  weight: FontWeight.w600,
+                ),
               ),
           ],
         ),

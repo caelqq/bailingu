@@ -101,10 +101,7 @@ class ModeChip extends StatelessWidget {
         const Icon(Icons.favorite_border, size: 15, color: AppColors.muted),
         const SizedBox(width: 7),
         Flexible(
-          child: Text(
-            text,
-            style: body(13, color: AppColors.muted),
-          ),
+          child: Text(text, style: body(13, color: AppColors.muted)),
         ),
       ],
     );
@@ -240,22 +237,29 @@ class SegmentedPill extends StatelessWidget {
                         onTap: () => onChanged(i),
                         child: ExcludeSemantics(
                           child: Center(
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    icons[i],
-                                    size: 20,
-                                    color: AppColors.foreground,
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    labels[i],
-                                    style: display(AppText.small),
-                                  ),
-                                ],
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                              ),
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      icons[i],
+                                      size: 20,
+                                      color: AppColors.foreground,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      labels[i],
+                                      maxLines: 1,
+                                      softWrap: false,
+                                      style: display(AppText.small),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                           ),

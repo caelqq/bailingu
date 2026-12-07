@@ -1,0 +1,325 @@
+{
+  "_comment": "Built from lib/models/word.dart (kWords). Custom words typed by the family are NOT listed: they use the recorded voice or the robot voice. Distractor tiles 'ma' and 'su' come from tilesFor() in lib/screens/game_screen.dart.",
+  "entries": [
+    {
+      "filename": "word_iro.mp3",
+      "kind": "word",
+      "text": "iro",
+      "speak_as": "i-ru",
+      "unsure": true,
+      "note": "o spoken as u (Cebuano final-o sounds like u); please check"
+    },
+    {
+      "filename": "word_iring.mp3",
+      "kind": "word",
+      "text": "iring",
+      "speak_as": "i-ring",
+      "unsure": false,
+      "note": ""
+    },
+    {
+      "filename": "word_kabayo.mp3",
+      "kind": "word",
+      "text": "kabayo",
+      "speak_as": "ka-ba-yu",
+      "unsure": true,
+      "note": "o spoken as u (Cebuano final-o sounds like u); please check"
+    },
+    {
+      "filename": "word_balay.mp3",
+      "kind": "word",
+      "text": "balay",
+      "speak_as": "ba-lay",
+      "unsure": false,
+      "note": ""
+    },
+    {
+      "filename": "word_lola.mp3",
+      "kind": "word",
+      "text": "lola",
+      "speak_as": "lu-la",
+      "unsure": true,
+      "note": "o spoken as u (Cebuano final-o sounds like u); please check"
+    },
+    {
+      "filename": "word_lolo.mp3",
+      "kind": "word",
+      "text": "lolo",
+      "speak_as": "lu-lu",
+      "unsure": true,
+      "note": "o spoken as u (Cebuano final-o sounds like u); please check"
+    },
+    {
+      "filename": "word_manok.mp3",
+      "kind": "word",
+      "text": "manok",
+      "speak_as": "ma-nuk",
+      "unsure": true,
+      "note": "o spoken as u (Cebuano final-o sounds like u); please check"
+    },
+    {
+      "filename": "word_baka.mp3",
+      "kind": "word",
+      "text": "baka",
+      "speak_as": "ba-ka",
+      "unsure": false,
+      "note": ""
+    },
+    {
+      "filename": "word_isda.mp3",
+      "kind": "word",
+      "text": "isda",
+      "speak_as": "i-sda",
+      "unsure": false,
+      "note": ""
+    },
+    {
+      "filename": "word_saging.mp3",
+      "kind": "word",
+      "text": "saging",
+      "speak_as": "sa-ging",
+      "unsure": false,
+      "note": ""
+    },
+    {
+      "filename": "word_bulak.mp3",
+      "kind": "word",
+      "text": "bulak",
+      "speak_as": "bu-lak",
+      "unsure": false,
+      "note": ""
+    },
+    {
+      "filename": "word_tubig.mp3",
+      "kind": "word",
+      "text": "tubig",
+      "speak_as": "tu-big",
+      "unsure": false,
+      "note": ""
+    },
+    {
+      "filename": "word_gatas.mp3",
+      "kind": "word",
+      "text": "gatas",
+      "speak_as": "ga-tas",
+      "unsure": false,
+      "note": ""
+    },
+    {
+      "filename": "word_mangga.mp3",
+      "kind": "word",
+      "text": "mangga",
+      "speak_as": "man-gga",
+      "unsure": false,
+      "note": ""
+    },
+    {
+      "filename": "word_adlaw.mp3",
+      "kind": "word",
+      "text": "adlaw",
+      "speak_as": "ad-law",
+      "unsure": false,
+      "note": ""
+    },
+    {
+      "filename": "syl_i.mp3",
+      "kind": "syllable",
+      "text": "i",
+      "speak_as": "i",
+      "unsure": true,
+      "note": "a single vowel is easy to mispronounce or clip"
+    },
+    {
+      "filename": "syl_ro.mp3",
+      "kind": "syllable",
+      "text": "ro",
+      "speak_as": "ru",
+      "unsure": true,
+      "note": "o spoken as u; please check"
+    },
+    {
+      "filename": "syl_ring.mp3",
+      "kind": "syllable",
+      "text": "ring",
+      "speak_as": "ring",
+      "unsure": false,
+      "note": ""
+    },
+    {
+      "filename": "syl_ka.mp3",
+      "kind": "syllable",
+      "text": "ka",
+      "speak_as": "ka",
+      "unsure": false,
+      "note": ""
+    },
+    {
+      "filename": "syl_ba.mp3",
+      "kind": "syllable",
+      "text": "ba",
+      "speak_as": "ba",
+      "unsure": false,
+      "note": ""
+    },
+    {
+      "filename": "syl_yo.mp3",
+      "kind": "syllable",
+      "text": "yo",
+      "speak_as": "yu",
+      "unsure": true,
+      "note": "o spoken as u; please check"
+    },
+    {
+      "filename": "syl_lay.mp3",
+      "kind": "syllable",
+      "text": "lay",
+      "speak_as": "lay",
+      "unsure": false,
+      "note": ""
+    },
+    {
+      "filename": "syl_lo.mp3",
+      "kind": "syllable",
+      "text": "lo",
+      "speak_as": "lu",
+      "unsure": true,
+      "note": "o spoken as u; please check"
+    },
+    {
+      "filename": "syl_la.mp3",
+      "kind": "syllable",
+      "text": "la",
+      "speak_as": "la",
+      "unsure": false,
+      "note": ""
+    },
+    {
+      "filename": "syl_ma.mp3",
+      "kind": "syllable",
+      "text": "ma",
+      "speak_as": "ma",
+      "unsure": false,
+      "note": ""
+    },
+    {
+      "filename": "syl_nok.mp3",
+      "kind": "syllable",
+      "text": "nok",
+      "speak_as": "nuk",
+      "unsure": true,
+      "note": "o spoken as u; please check"
+    },
+    {
+      "filename": "syl_sda.mp3",
+      "kind": "syllable",
+      "text": "sda",
+      "speak_as": "sda",
+      "unsure": true,
+      "note": "a bare consonant cluster; a voice may add a vowel"
+    },
+    {
+      "filename": "syl_sa.mp3",
+      "kind": "syllable",
+      "text": "sa",
+      "speak_as": "sa",
+      "unsure": false,
+      "note": ""
+    },
+    {
+      "filename": "syl_ging.mp3",
+      "kind": "syllable",
+      "text": "ging",
+      "speak_as": "ging",
+      "unsure": false,
+      "note": ""
+    },
+    {
+      "filename": "syl_bu.mp3",
+      "kind": "syllable",
+      "text": "bu",
+      "speak_as": "bu",
+      "unsure": false,
+      "note": ""
+    },
+    {
+      "filename": "syl_lak.mp3",
+      "kind": "syllable",
+      "text": "lak",
+      "speak_as": "lak",
+      "unsure": false,
+      "note": ""
+    },
+    {
+      "filename": "syl_tu.mp3",
+      "kind": "syllable",
+      "text": "tu",
+      "speak_as": "tu",
+      "unsure": false,
+      "note": ""
+    },
+    {
+      "filename": "syl_big.mp3",
+      "kind": "syllable",
+      "text": "big",
+      "speak_as": "big",
+      "unsure": false,
+      "note": ""
+    },
+    {
+      "filename": "syl_ga.mp3",
+      "kind": "syllable",
+      "text": "ga",
+      "speak_as": "ga",
+      "unsure": false,
+      "note": ""
+    },
+    {
+      "filename": "syl_tas.mp3",
+      "kind": "syllable",
+      "text": "tas",
+      "speak_as": "tas",
+      "unsure": false,
+      "note": ""
+    },
+    {
+      "filename": "syl_man.mp3",
+      "kind": "syllable",
+      "text": "man",
+      "speak_as": "man",
+      "unsure": false,
+      "note": ""
+    },
+    {
+      "filename": "syl_gga.mp3",
+      "kind": "syllable",
+      "text": "gga",
+      "speak_as": "ngga",
+      "unsure": true,
+      "note": "prenasalised \"ngga\"; may come out as plain \"ga\""
+    },
+    {
+      "filename": "syl_ad.mp3",
+      "kind": "syllable",
+      "text": "ad",
+      "speak_as": "ad",
+      "unsure": true,
+      "note": "very short; may sound clipped"
+    },
+    {
+      "filename": "syl_law.mp3",
+      "kind": "syllable",
+      "text": "law",
+      "speak_as": "law",
+      "unsure": false,
+      "note": ""
+    },
+    {
+      "filename": "syl_su.mp3",
+      "kind": "syllable",
+      "text": "su",
+      "speak_as": "su",
+      "unsure": false,
+      "note": "wrong-answer tile only (distractor in tilesFor, game_screen.dart); in no word"
+    }
+  ]
+}

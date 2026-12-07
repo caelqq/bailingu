@@ -55,6 +55,37 @@ class WordPicture extends StatelessWidget {
     '</g>',
   );
 
+  /// An original cat: round head, small triangle ears, simple face, curled tail.
+  static String _cat() => _wrap(
+    '<g stroke="$_f" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">'
+    // curled tail (an outlined tube: navy under, yellow on top)
+    '<path fill="none" stroke-width="14" d="M120 118C150 124 162 100 150 86C143 78 131 84 137 93"/>'
+    '<path fill="none" stroke="$_y" stroke-width="6" d="M120 118C150 124 162 100 150 86C143 78 131 84 137 93"/>'
+    // body, belly, front paws
+    '<ellipse fill="$_y" cx="88" cy="106" rx="34" ry="30"/>'
+    '<ellipse fill="#FFF1CF" stroke="none" cx="88" cy="113" rx="17" ry="19"/>'
+    '<ellipse fill="$_y" cx="75" cy="134" rx="12" ry="7"/>'
+    '<ellipse fill="$_y" cx="101" cy="134" rx="12" ry="7"/>'
+    // small triangle ears with orange insides
+    '<path fill="$_y" d="M52 46 56 14 84 33Z"/>'
+    '<path fill="$_y" d="M124 46 120 14 92 33Z"/>'
+    '<path fill="$_p" stroke="none" d="M59 38 61 24 72 33Z"/>'
+    '<path fill="$_p" stroke="none" d="M117 38 115 24 104 33Z"/>'
+    // round head
+    '<circle fill="$_y" cx="88" cy="58" r="38"/>'
+    // simple face
+    '<circle fill="$_f" stroke="none" cx="74" cy="56" r="4.5"/>'
+    '<circle fill="$_f" stroke="none" cx="102" cy="56" r="4.5"/>'
+    '<circle fill="$_w" stroke="none" cx="75.5" cy="54.5" r="1.6"/>'
+    '<circle fill="$_w" stroke="none" cx="103.5" cy="54.5" r="1.6"/>'
+    '<ellipse fill="$_k" stroke="none" opacity=".6" cx="65" cy="67" rx="6" ry="4"/>'
+    '<ellipse fill="$_k" stroke="none" opacity=".6" cx="111" cy="67" rx="6" ry="4"/>'
+    '<path fill="$_k" stroke-width="2.5" d="M84 65h8l-4 5Z"/>'
+    '<path fill="none" stroke-width="3" d="M88 70q-5 7-11 3M88 70q5 7 11 3"/>'
+    '<path fill="none" stroke-width="2.5" d="M62 62 48 59M62 67 48 70M114 62 128 59M114 67 128 70"/>'
+    '</g>',
+  );
+
   static String _pet(bool cat) {
     final tail = cat
         ? 'M118 99q38 10 34-17t-15 1'
@@ -107,7 +138,9 @@ class WordPicture extends StatelessWidget {
           ? _house()
           : kind == 'horse'
           ? _horse()
-          : _pet(kind == 'cat');
+          : kind == 'cat'
+          ? _cat()
+          : _pet(false);
       return SvgPicture.string(
         svg,
         width: width,
@@ -129,7 +162,18 @@ class WordPicture extends StatelessWidget {
               SvgPicture.string(_wrap(_star), width: 180, height: 150),
               Align(
                 alignment: const Alignment(0, 0.3),
-                child: Text(label, style: display(40)),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      softWrap: false,
+                      style: display(40),
+                    ),
+                  ),
+                ),
               ),
             ],
           ),

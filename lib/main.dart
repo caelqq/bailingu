@@ -7,11 +7,15 @@ import 'screens/results_screen.dart';
 import 'widgets/layout.dart';
 import 'services/app_state.dart';
 import 'services/demo.dart';
+import 'services/perf.dart';
+import 'services/settings.dart';
 import 'strings.dart';
 import 'theme/app_theme.dart';
 import 'widgets/widgets.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  PerfMonitor.start();
   // If a widget ever breaks, show a calm message, never red error text.
   ErrorWidget.builder = (details) => const Material(
     color: AppColors.background,
@@ -67,11 +71,15 @@ class BasahayApp extends StatelessWidget {
           final q = uri.queryParameters;
           if (q['demo'] == '1') seedDemo();
           if (q['solo'] == '1') app.family = false;
+          if (q['light'] == '1') AppSettings.lightPref.value = true;
+          debugPhoneWidth.value = double.tryParse(q['w'] ?? '');
+          debugTextScale.value = double.tryParse(q['ts'] ?? '') ?? 1;
           if (name == '/game') {
             args = GameOptions(
               coop: q['coop'] == '1',
               listen: q['listen'] == '1',
               demoFill: q['fill'] == '1',
+              demoWord: q['word'],
             );
           } else if (name == '/results') {
             args = ResultsArgs(

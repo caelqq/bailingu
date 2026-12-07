@@ -20,11 +20,13 @@ class GameOptions {
     this.listen = false, // "Pangitaa ang Tunog" (audio-only prompt)
     this.challenge = false, // "Hagit sa Ginikanan"
     this.demoFill = false, // screenshots only: start with the word built
+    this.demoWord, // screenshots only: play just this word
   });
   final bool coop;
   final bool listen;
   final bool challenge;
   final bool demoFill;
+  final String? demoWord;
 }
 
 // ============================================================
@@ -78,7 +80,7 @@ class GameScreen extends StatefulWidget {
 }
 
 class _GameScreenState extends State<GameScreen> {
-  late final List<Word> bank;
+  late List<Word> bank;
   int round = 0;
   final Map<int, String> filled = {}; // slot number -> syllable placed there
   final List<String> used = []; // tile ids already placed
@@ -92,6 +94,9 @@ class _GameScreenState extends State<GameScreen> {
   late bool parentFirst;
   final List<Timer> timers = [];
   bool _finished = false; // stops a double tap from finishing twice
+
+  /// The narrowest a syllable tile may be before tiles flow onto two rows.
+  static const _minTile = 68.0;
 
   GameOptions get o => widget.options;
   Word get word => bank[round];
@@ -113,6 +118,16 @@ class _GameScreenState extends State<GameScreen> {
     bank = (o.challenge && recorded.isNotEmpty)
         ? [...recorded, ...kWords.take(4)].take(4).toList()
         : [...kWords.take(4), ...app.custom];
+    if (o.demoWord != null) {
+      final w = o.demoWord!;
+      bank = [
+        kWords.firstWhere(
+          (k) => k.text == w,
+          orElse: () =>
+              Word(id: w, text: w, parts: splitWord(w), picture: 'word'),
+        ),
+      ];
+    }
     if (o.demoFill) {
       for (var i = 0; i < word.parts.length; i++) {
         filled[i] = word.parts[i];
@@ -245,10 +260,19 @@ class _GameScreenState extends State<GameScreen> {
           key: ValueKey('$r-tiles'),
           child: LayoutBuilder(
             builder: (context, box) {
-              final tileWidth = (box.maxWidth - 3 * 11) / 4;
+              // Syllable text must never wrap. If every tile can be at least
+              // _minTile wide, use one row; otherwise flow into two centered rows.
+              const gap = 11.0;
+              final n = tiles.length;
+              final oneRow = (box.maxWidth - (n - 1) * gap) / n >= _minTile;
+              final perRow = oneRow ? n : (n / 2).ceil();
+              final tileWidth = ((box.maxWidth - (perRow - 1) * gap) / perRow)
+                  .floorToDouble()
+                  .clamp(_minTile, 140.0);
               return Wrap(
-                spacing: 11,
-                runSpacing: 16,
+                alignment: WrapAlignment.center,
+                spacing: gap,
+                runSpacing: AppSpace.lg,
                 children: [for (final t in tiles) _tile(t, tileWidth)],
               );
             },
@@ -521,9 +545,17 @@ class _GameScreenState extends State<GameScreen> {
                             height: height,
                           ),
                           child: Center(
-                            child: Text(
-                              part,
-                              style: display(three ? 38 : 46),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 8),
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  part,
+                                  maxLines: 1,
+                                  softWrap: false,
+                                  style: display(three ? 38 : 46),
+                                ),
+                              ),
                             ),
                           ),
                         ),
@@ -580,7 +612,15 @@ class _GameScreenState extends State<GameScreen> {
         child: complete
             ? PopIn(
                 key: ValueKey('ans$round'),
-                child: Text(w.text, style: display(AppText.hero, height: 1)),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    w.text,
+                    maxLines: 1,
+                    softWrap: false,
+                    style: display(AppText.hero, height: 1),
+                  ),
+                ),
               )
             : Text(
                 [for (var i = 0; i < w.parts.length; i++) filled[i] ?? '___']
@@ -601,7 +641,15 @@ class _GameScreenState extends State<GameScreen> {
         minHeight: 78,
         padding: const EdgeInsets.all(6),
         onTap: onTap,
-        child: Text(t.part, style: display(AppText.heading + 3)),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            t.part,
+            maxLines: 1,
+            softWrap: false,
+            style: display(AppText.heading + 3),
+          ),
+        ),
       ),
     );
   }

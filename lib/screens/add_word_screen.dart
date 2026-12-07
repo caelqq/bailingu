@@ -213,7 +213,10 @@ class _AddWordScreenState extends State<AddWordScreen> {
                         children: [
                           for (var i = 0; i < parts.length; i++)
                             Padding(
-                              padding: const EdgeInsets.only(right: 8, bottom: 6),
+                              padding: const EdgeInsets.only(
+                                right: 8,
+                                bottom: 6,
+                              ),
                               child: ToySurface(
                                 color: const [
                                   AppColors.yellow,
@@ -291,7 +294,17 @@ class _AddWordScreenState extends State<AddWordScreen> {
                   color: AppColors.foreground,
                 ),
                 const SizedBox(width: 8),
-                Text('I-save', style: display(AppText.heading, height: 1.15)),
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      'I-save',
+                      maxLines: 1,
+                      softWrap: false,
+                      style: display(AppText.heading, height: 1.15),
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
@@ -316,11 +329,27 @@ class _AddWordScreenState extends State<AddWordScreen> {
                 radius: AppRadius.pill,
                 depth: 0,
                 borderWidth: AppBorder.thin,
-                constraints: const BoxConstraints.tightFor(width: 32, height: 32),
-                child: Center(child: Text('$n', style: display(AppText.normal))),
+                constraints: const BoxConstraints.tightFor(
+                  width: 32,
+                  height: 32,
+                ),
+                child: Center(
+                  child: Text('$n', style: display(AppText.normal)),
+                ),
               ),
               const SizedBox(width: AppSpace.sm),
-              Text(title, style: display(AppText.large)),
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    softWrap: false,
+                    style: display(AppText.large),
+                  ),
+                ),
+              ),
               if (optional) ...[
                 const SizedBox(width: AppSpace.sm),
                 Text(
@@ -389,7 +418,11 @@ class _AddWordScreenState extends State<AddWordScreen> {
         Text(
           status,
           textAlign: TextAlign.center,
-          style: body(AppText.small, color: AppColors.muted, weight: FontWeight.w700),
+          style: body(
+            AppText.small,
+            color: AppColors.muted,
+            weight: FontWeight.w700,
+          ),
         ),
         if (recordMessage.isNotEmpty) ...[
           const SizedBox(height: 6),
@@ -413,7 +446,17 @@ class _AddWordScreenState extends State<AddWordScreen> {
                   color: AppColors.foreground,
                 ),
                 const SizedBox(width: 8),
-                Text('Paminawa', style: display(AppText.large, height: 1.15)),
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      'Paminawa',
+                      maxLines: 1,
+                      softWrap: false,
+                      style: display(AppText.large, height: 1.15),
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
@@ -438,7 +481,11 @@ class _AddWordScreenState extends State<AddWordScreen> {
                     depth: AppShadow.small,
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(AppRadius.md - 3),
-                      child: Image.memory(_photo!, height: 112, fit: BoxFit.cover),
+                      child: Image.memory(
+                        _photo!,
+                        height: 112,
+                        fit: BoxFit.cover,
+                      ),
                     ),
                   ),
                 ),
@@ -458,39 +505,50 @@ class _AddWordScreenState extends State<AddWordScreen> {
         if (_photoLoading)
           const SizedBox(height: 68, child: ToyLoading())
         else
-        CustomPaint(
-          foregroundPainter: DashedPainter(radius: AppRadius.xl),
-          child: Semantics(
-            button: true,
-            label: _photo == null ? 'Pagdugang og litrato' : 'Usba ang litrato',
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: _pickPhoto,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 68),
-                child: ExcludeSemantics(
-                  child: Center(
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          Icons.photo_camera_rounded,
-                          size: 28,
-                          color: AppColors.foreground,
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          _photo == null ? 'Pagdugang og litrato' : 'Usba ang litrato',
-                          style: display(AppText.large, height: 1.15),
-                        ),
-                      ],
+          CustomPaint(
+            foregroundPainter: DashedPainter(radius: AppRadius.xl),
+            child: Semantics(
+              button: true,
+              label: _photo == null
+                  ? 'Pagdugang og litrato'
+                  : 'Usba ang litrato',
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: _pickPhoto,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 68),
+                  child: ExcludeSemantics(
+                    child: Center(
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.photo_camera_rounded,
+                            size: 28,
+                            color: AppColors.foreground,
+                          ),
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                _photo == null
+                                    ? 'Pagdugang og litrato'
+                                    : 'Usba ang litrato',
+                                maxLines: 1,
+                                softWrap: false,
+                                style: display(AppText.large, height: 1.15),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
           ),
-        ),
       ],
     );
   }
