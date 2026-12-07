@@ -19,7 +19,8 @@ class S {
   static const familyGamesTitle = 'Dula uban sa ginikanan';
   // REVIEW
   static const familyGamesBody =
-      'Ang Panag-unay nga Dula ug Hagit sa Ginikanan kay para sa ginikanan ug bata.';
+      'Ang Pag-uban nga Dula ug Uban sa Ginikanan kay para sa ginikanan ug bata.';
+  // REVIEW: medium
   static const turnOnFamily = 'I-on ang Uban sa Ginikanan';
 
   // Game
@@ -28,7 +29,9 @@ class S {
   static const praise2 = 'Nindot gyud!';
   // REVIEW: gentle, never "wrong"
   static const tryAgainGently = 'Hapit na! Sulayi pag-usab.';
+  // REVIEW: medium
   static const letsJoin = 'Ihiusa nato!';
+  // REVIEW: medium: 'turno' loan
   static const parentTurn = 'Turno sa Ginikanan';
   // REVIEW: was "Turno ni Ana" (a hard-coded name); the real name comes with profiles
   static const childTurn = 'Turno sa Bata';
@@ -39,6 +42,7 @@ class S {
   static const newWordsTitle = 'Bag-ong pulong nakolekta!';
   // REVIEW
   static const starsEarned = 'bitoon nadawat';
+  // REVIEW: medium: English 'badge'
   static const newBadge = 'Bag-ong pamilya badge!';
   static const keepGoing = 'Padayon!';
   static const playAgain = 'Dula pag-usab';
@@ -54,10 +58,13 @@ class S {
   static const myWords = 'Akong mga pulong';
   // REVIEW
   static const addFirstWord = 'Idugang ang imong unang pulong';
+  // REVIEW: medium: mixes English i-record
   static const addWordBody = 'Isulat ang pulong, i-record ang imong tingog, ug pagdugang og litrato.';
+  // REVIEW: medium
   static const addWord = 'Dugang pulong';
 
   // Progress
+  // REVIEW: medium: Spanish loan
   static const progressTitle = 'Progreso';
   // REVIEW
   static const streakDays = 'ka adlaw nga sunod-sunod';
@@ -82,7 +89,7 @@ class S {
   static const oops = 'Naay gamay nga problema. Sulayi pag-usab.';
   // REVIEW
   static const pageMissing = 'Wala makit-i ang panid nga imong gipangita.';
-  static const goHome = 'Balik sa panaw';
+  static const goHome = 'Balik sa agi';
   static const tryAgain = 'Sulayi pag-usab';
 
   // Accessibility labels (read aloud by screen readers).
@@ -90,7 +97,8 @@ class S {
   static const close = 'Isira';
   static const hint = 'Tabang';
   static const playSound = 'Paminawa ang tingog';
+  // REVIEW: medium: 'tangtang'
   static const removeWord = 'Tangtanga ang pulong';
   static const removePhoto = 'Tangtanga ang litrato';
-  static const home = 'Panaw';
+  static const home = 'Agi';
 }

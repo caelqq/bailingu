@@ -32,7 +32,7 @@ class BasahayApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Basahay',
+      title: 'Bailingu',
       debugShowCheckedModeBanner: false,
       theme: buildAppTheme(),
       // Text can grow with the phone's setting, but not so much that it breaks.
@@ -44,7 +44,7 @@ class BasahayApp extends StatelessWidget {
               maxScaleFactor: AppSize.maxTextScale,
             ),
           ),
-          child: child!,
+          child: AppFrame(child: child!),
         );
       },
       initialRoute: '/',
@@ -72,7 +72,6 @@ class BasahayApp extends StatelessWidget {
           if (q['demo'] == '1') seedDemo();
           if (q['solo'] == '1') app.family = false;
           if (q['light'] == '1') AppSettings.lightPref.value = true;
-          debugPhoneWidth.value = double.tryParse(q['w'] ?? '');
           debugTextScale.value = double.tryParse(q['ts'] ?? '') ?? 1;
           if (name == '/game') {
             args = GameOptions(

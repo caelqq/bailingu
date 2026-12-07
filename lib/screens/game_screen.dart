@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -16,9 +17,9 @@ import 'results_screen.dart';
 // ============================================================
 class GameOptions {
   const GameOptions({
-    this.coop = false, // "Panag-unay nga Dula" (parent + child)
-    this.listen = false, // "Pangitaa ang Tunog" (audio-only prompt)
-    this.challenge = false, // "Hagit sa Ginikanan"
+    this.coop = false, // "Pag-uban nga Dula" (parent + child)
+    this.listen = false, // "Pangitaa ang Tingog" (audio-only prompt)
+    this.challenge = false, // "Uban sa Ginikanan"
     this.demoFill = false, // screenshots only: start with the word built
     this.demoWord, // screenshots only: play just this word
   });
@@ -94,6 +95,9 @@ class _GameScreenState extends State<GameScreen> {
   late bool parentFirst;
   final List<Timer> timers = [];
   bool _finished = false; // stops a double tap from finishing twice
+  bool popup = false; // the "Maayo kaayo! / Padayon!" card
+  final _picKey = GlobalKey(); // the picture card (the pop-up sits right below it)
+  final _rowKey = GlobalKey(); // the mascot row (the pop-up stops above it)
 
   /// The narrowest a syllable tile may be before tiles flow onto two rows.
   static const _minTile = 68.0;
@@ -132,11 +136,26 @@ class _GameScreenState extends State<GameScreen> {
       for (var i = 0; i < word.parts.length; i++) {
         filled[i] = word.parts[i];
       }
-      used.addAll(tilesFor(word).where((t) => word.parts.contains(t.part)).map((t) => t.id));
+      used.addAll(
+        tilesFor(word)
+            .where((t) => word.parts.contains(t.part))
+            .map((t) => t.id),
+      );
       feedback = 'correct';
+      _showDoneSoon();
     }
-    // "Pangitaa ang Tunog" has no picture, so the child must HEAR the word.
+    // "Pangitaa ang Tingog" has no picture, so the child must HEAR the word.
     if (o.listen) _sayWordSoon();
+  }
+
+  /// The finished-word card appears a moment after the word is done, so the
+  /// child first sees the finished word and the confetti.
+  void _showDoneSoon() {
+    timers.add(
+      Timer(const Duration(milliseconds: 600), () {
+        if (mounted && complete) setState(() => popup = true);
+      }),
+    );
   }
 
   /// Say the current word shortly after the screen shows (never blocks input).
@@ -192,6 +211,7 @@ class _GameScreenState extends State<GameScreen> {
       timers.add(
         Timer(const Duration(milliseconds: 600), () => speakWord(finished)),
       );
+      _showDoneSoon();
     }
   }
 
@@ -209,9 +229,12 @@ class _GameScreenState extends State<GameScreen> {
   }
 
   void next() {
-    if (_finished) return;
+    // Only the pop-up's button calls this, and only once per finished word:
+    // a double tap finds the pop-up already gone and does nothing.
+    if (_finished || !popup) return;
     if (round == bank.length - 1) {
       _finished = true;
+      popup = false;
       final result = app.finish(bank.map((w) => w.id).toList(), o.coop);
       goTo(
         context,
@@ -221,6 +244,7 @@ class _GameScreenState extends State<GameScreen> {
       return;
     }
     setState(() {
+      popup = false;
       round++;
       filled.clear();
       used.clear();
@@ -242,63 +266,89 @@ class _GameScreenState extends State<GameScreen> {
     final parentTurn = parentFirst || (turns && round % 2 == 1);
     final r = 'r$round'; // new keys each round, so things animate in again
 
-    return ScreenScaffold(
-      gap: o.coop ? AppSpace.md : AppSpace.lg,
+    // Fills the 390 x 844 frame exactly: the picture card takes whatever
+    // height is left, everything else keeps its size. Nothing scrolls.
+    return FitScaffold(
+      gap: o.coop ? AppSpace.sm : AppSpace.md,
+      minHeight: o.coop ? 790 : 640,
       overlay: complete ? const Confetti() : null,
+      popup: popup && complete
+          ? _DonePopup(
+              key: ValueKey('done$round'),
+              picKey: _picKey,
+              rowKey: _rowKey,
+              word: w,
+              onSpeak: () => speakWord(w),
+              onNext: next,
+            )
+          : null,
       children: [
         _header(),
         if (o.coop) _familyStrip(parentTurn),
-        KeyedSubtree(key: ValueKey('$r-pic'), child: _picturePanel(w)),
-        if (!o.coop) _promptModes(w),
-        KeyedSubtree(
-          key: ValueKey('$r-slots'),
+        // Everything between the header and the mascot row. The picture card
+        // is only as tall as its picture needs (at most 38% of the frame); the
+        // height that is left over stays below the syllable blocks.
+        Expanded(
+          key: ValueKey('$r-main'),
           child: Column(
-            children: [_slots(w), const SizedBox(height: AppSpace.sm), _answer(w)],
-          ),
-        ),
-        KeyedSubtree(
-          key: ValueKey('$r-tiles'),
-          child: LayoutBuilder(
-            builder: (context, box) {
-              // Syllable text must never wrap. If every tile can be at least
-              // _minTile wide, use one row; otherwise flow into two centered rows.
-              const gap = 11.0;
-              final n = tiles.length;
-              final oneRow = (box.maxWidth - (n - 1) * gap) / n >= _minTile;
-              final perRow = oneRow ? n : (n / 2).ceil();
-              final tileWidth = ((box.maxWidth - (perRow - 1) * gap) / perRow)
-                  .floorToDouble()
-                  .clamp(_minTile, 140.0);
-              return Wrap(
-                alignment: WrapAlignment.center,
-                spacing: gap,
-                runSpacing: AppSpace.lg,
-                children: [for (final t in tiles) _tile(t, tileWidth)],
-              );
-            },
-          ),
-        ),
-        _feedbackRow(),
-        if (complete)
-          PopIn(
-            key: ValueKey('$r-next'),
-            child: ToyButton(
-              color: AppColors.primary,
-              onTap: next,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: o.coop ? AppSpace.sm : AppSpace.md,
+            children: [
+              Flexible(
+                child: LayoutBuilder(
+                  builder: (context, box) {
+                    const pad = 12.0;
+                    final cap = MediaQuery.sizeOf(context).height * 0.38;
+                    final fitsPicture =
+                        (box.maxWidth - 2 * pad) * 150 / 220 + 2 * pad;
+                    final h = math.min(
+                      box.maxHeight,
+                      math.min(cap, fitsPicture),
+                    );
+                    // exactly h tall (not the whole slot), so the leftover
+                    // height ends up below the syllable blocks
+                    return SizedBox(
+                      key: _picKey,
+                      height: h,
+                      child: _picturePanel(w, pad),
+                    );
+                  },
+                ),
+              ),
+              if (!o.coop) _promptModes(w),
+              Column(
                 children: [
-                  Text('Padayon!', style: display(AppText.title, height: 1.15)),
-                  const SizedBox(width: 8),
-                  const Icon(
-                    Icons.arrow_forward_rounded,
-                    size: 28,
-                    color: AppColors.foreground,
-                  ),
+                  _slots(w),
+                  const SizedBox(height: AppSpace.sm),
+                  _answer(w),
                 ],
               ),
-            ),
+              // The syllable blocks (they leave the row as they are placed).
+              LayoutBuilder(
+                builder: (context, box) {
+                  // Syllable text must never wrap. If every tile can be at least
+                  // _minTile wide, use one row; otherwise flow into two centered rows.
+                  const gap = 11.0;
+                  final n = tiles.length;
+                  final oneRow = (box.maxWidth - (n - 1) * gap) / n >= _minTile;
+                  final perRow = oneRow ? n : (n / 2).ceil();
+                  final tileWidth =
+                      ((box.maxWidth - (perRow - 1) * gap) / perRow)
+                          .floorToDouble()
+                          .clamp(_minTile, 140.0);
+                  return Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: gap,
+                    runSpacing: AppSpace.lg,
+                    children: [for (final t in tiles) _tile(t, tileWidth)],
+                  );
+                },
+              ),
+            ],
           ),
+        ),
+        // (the key sits one level in: FitScaffold reuses a child's own key)
+        Column(children: [KeyedSubtree(key: _rowKey, child: _feedbackRow())]),
         if (o.coop) _helpPanel(w),
       ],
     );
@@ -307,7 +357,7 @@ class _GameScreenState extends State<GameScreen> {
   /// Close button + a path of stars: one star per word in this game.
   Widget _header() {
     return SizedBox(
-      height: 62,
+      height: 56,
       child: Row(
         children: [
           ToyButton(
@@ -423,12 +473,10 @@ class _GameScreenState extends State<GameScreen> {
   }
 
   /// The big picture card, with a warm glow behind the picture.
-  Widget _picturePanel(Word w) {
+  Widget _picturePanel(Word w, double pad) {
     final audioOnly = prompt == 'audio';
-    final pictureHeight = o.coop ? 112.0 : 150.0;
     return ToySurface(
       radius: 36,
-      constraints: BoxConstraints(minHeight: o.coop ? 150 : 190),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(33),
         child: Container(
@@ -444,15 +492,20 @@ class _GameScreenState extends State<GameScreen> {
             alignment: Alignment.center,
             children: [
               Padding(
-                padding: const EdgeInsets.symmetric(vertical: AppSpace.lg),
+                padding: EdgeInsets.all(pad),
                 child: audioOnly
                     ? Pulse(child: _speakerButton(w, 96))
-                    : WordPicture(
-                        kind: w.picture,
-                        label: w.text,
-                        photo: w.photo,
-                        width: 220,
-                        height: pictureHeight,
+                    // grows to fill the card (small even padding only)
+                    : SizedBox.expand(
+                        child: FittedBox(
+                          child: WordPicture(
+                            kind: w.picture,
+                            label: w.text,
+                            photo: w.photo,
+                            width: 220,
+                            height: 150,
+                          ),
+                        ),
                       ),
               ),
               if (!audioOnly && prompt != 'picture')
@@ -546,7 +599,9 @@ class _GameScreenState extends State<GameScreen> {
                           ),
                           child: Center(
                             child: Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 8),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                              ),
                               child: FittedBox(
                                 fit: BoxFit.scaleDown,
                                 child: Text(
@@ -570,7 +625,9 @@ class _GameScreenState extends State<GameScreen> {
                             color: over
                                 ? AppColors.yellow
                                 : AppColors.card.withValues(alpha: 0.75),
-                            borderRadius: BorderRadius.circular(AppRadius.xl - 2),
+                            borderRadius: BorderRadius.circular(
+                              AppRadius.xl - 2,
+                            ),
                             boxShadow: over
                                 ? [
                                     BoxShadow(
@@ -607,7 +664,7 @@ class _GameScreenState extends State<GameScreen> {
 
   Widget _answer(Word w) {
     return SizedBox(
-      height: 56,
+      height: 46,
       child: Center(
         child: complete
             ? PopIn(
@@ -702,10 +759,7 @@ class _GameScreenState extends State<GameScreen> {
             child: Transform.scale(scale: 1.1, child: _tileFace(t, width)),
           ),
         ),
-        childWhenDragging: Opacity(
-          opacity: 0.25,
-          child: _tileFace(t, width),
-        ),
+        childWhenDragging: Opacity(opacity: 0.25, child: _tileFace(t, width)),
         child: face,
       ),
     );
@@ -727,7 +781,7 @@ class _GameScreenState extends State<GameScreen> {
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Mascot(
-          width: 96,
+          width: 80,
           shadow: true,
           mood: feedback == 'correct'
               ? MascotMood.cheer
@@ -739,7 +793,7 @@ class _GameScreenState extends State<GameScreen> {
         Expanded(
           child: SpeechBubble(
             color: bubbleColor,
-            minHeight: 62,
+            minHeight: 56,
             child: AnimatedSwitcher(
               duration: AppMotion.normal,
               child: Text(
@@ -804,7 +858,7 @@ class _GameScreenState extends State<GameScreen> {
       color: AppColors.secondary,
       radius: AppRadius.xl,
       depth: AppShadow.small,
-      padding: const EdgeInsets.all(AppSpace.lg),
+      padding: const EdgeInsets.all(AppSpace.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -824,7 +878,7 @@ class _GameScreenState extends State<GameScreen> {
               ),
             ],
           ),
-          const SizedBox(height: AppSpace.md),
+          const SizedBox(height: AppSpace.sm),
           Row(
             children: [
               _helpButton(
@@ -853,6 +907,7 @@ class _GameScreenState extends State<GameScreen> {
           // The whole row is tappable (not just the small box).
           Semantics(
             checked: turns,
+            // REVIEW: low: is 'magpulipuli' Cebuano?
             label: 'Magpulipuli ta og turno',
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
@@ -871,6 +926,7 @@ class _GameScreenState extends State<GameScreen> {
                       const SizedBox(width: AppSpace.xs),
                       Expanded(
                         child: Text(
+                          // REVIEW: low: is 'magpulipuli' Cebuano?
                           'Magpulipuli ta og turno',
                           style: body(AppText.small),
                         ),
@@ -882,6 +938,193 @@ class _GameScreenState extends State<GameScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+// ============================================================
+// THE "MAAYO KAAYO! / PADAYON!" POP-UP
+// ============================================================
+/// Drawn inside the phone frame (it is a layer of the game screen, not a
+/// route). A soft scrim dims everything and swallows taps, except the top bar,
+/// so the X still works. The card sits in the middle of the screen: right
+/// under the picture card and above the mascot row (both measured, not fixed
+/// numbers), so the picture and the leftover tiles stay visible.
+class _DonePopup extends StatefulWidget {
+  const _DonePopup({
+    super.key,
+    required this.picKey,
+    required this.rowKey,
+    required this.word,
+    required this.onSpeak,
+    required this.onNext,
+  });
+  final GlobalKey picKey;
+  final GlobalKey rowKey;
+  final Word word;
+  final VoidCallback onSpeak;
+  final VoidCallback onNext;
+
+  @override
+  State<_DonePopup> createState() => _DonePopupState();
+}
+
+class _DonePopupState extends State<_DonePopup> {
+  /// Bottom edge of the top bar (14 padding + 56 bar): never covered.
+  static const _topBar = 70.0;
+  static const _gap = 12.0; // under the picture card
+  static const _maxCardHeight = 215.0;
+  Rect? _rect; // where the picture card is, in this layer's coordinates
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
+  }
+
+  void _measure() {
+    if (!mounted) return;
+    final pic = widget.picKey.currentContext?.findRenderObject();
+    final row = widget.rowKey.currentContext?.findRenderObject();
+    final me = context.findRenderObject();
+    if (pic is RenderBox && row is RenderBox && me is RenderBox) {
+      final p = pic.localToGlobal(Offset.zero, ancestor: me);
+      final r = row.localToGlobal(Offset.zero, ancestor: me);
+      final top = p.dy + pic.size.height + _gap;
+      // about 215 px tall, a little shorter if there is less room; it never
+      // reaches the mascot row (8 px of air above it)
+      final bottom = math.min(top + _maxCardHeight, r.dy - 8);
+      if (bottom > top) {
+        setState(
+          () => _rect = Rect.fromLTRB(p.dx, top, p.dx + pic.size.width, bottom),
+        );
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        // the dimming (taps pass through it, so the X still works)...
+        Positioned.fill(
+          child: IgnorePointer(
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0, end: 1),
+              duration: AppMotion.normal,
+              builder: (context, t, _) => ColoredBox(
+                color: AppColors.foreground.withValues(alpha: 0.38 * t),
+              ),
+            ),
+          ),
+        ),
+        // ...and a blocker under the top bar: tapping the scrim does nothing
+        const Positioned(
+          top: _topBar,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          child: AbsorbPointer(child: SizedBox.expand()),
+        ),
+        if (_rect != null)
+          Positioned.fromRect(
+            rect: _rect!,
+            child: PopIn(child: _card()),
+          ),
+      ],
+    );
+  }
+
+  Widget _card() {
+    final w = widget.word;
+    // The card takes the place of the picture card (same size), so nothing
+    // of the picture card peeks out around it.
+    return ToySurface(
+      radius: 36,
+      padding: const EdgeInsets.all(AppSpace.md),
+      // fits the card exactly: never overflows, also with big text
+      child: Center(
+        child: FittedBox(
+          fit: BoxFit.contain,
+          child: SizedBox(
+            width: 300,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    const Mascot(width: 92, mood: MascotMood.cheer),
+                    const SizedBox(width: AppSpace.sm),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              S.greatJob,
+                              maxLines: 1,
+                              style: display(AppText.title, height: 1.1),
+                            ),
+                          ),
+                          Row(
+                            children: [
+                              Flexible(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    w.text,
+                                    maxLines: 1,
+                                    style: display(AppText.hero, height: 1.1),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: AppSpace.sm),
+                              ToyButton(
+                                circle: true,
+                                size: 48,
+                                semanticLabel: S.playSound,
+                                color: AppColors.teal,
+                                onTap: widget.onSpeak,
+                                child: const Icon(
+                                  Icons.volume_up_rounded,
+                                  size: 28,
+                                  color: AppColors.foreground,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpace.md),
+                ToyButton(
+                  color: AppColors.primary,
+                  onTap: widget.onNext,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        'Padayon!',
+                        style: display(AppText.title, height: 1.15),
+                      ),
+                      const SizedBox(width: 8),
+                      const Icon(
+                        Icons.arrow_forward_rounded,
+                        size: 28,
+                        color: AppColors.foreground,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

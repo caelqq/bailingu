@@ -1,11 +1,11 @@
 {
-    "name": "Basahay",
-    "short_name": "Basahay",
+    "name": "Bailingu",
+    "short_name": "Bailingu",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#FFFAE6",
     "theme_color": "#FFD436",
-    "description": "Basahay: dula sa pagbasa sa Cebuano para sa mga bata.",
+    "description": "Bailingu: dula sa pagbasa sa Cebuano para sa mga bata.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

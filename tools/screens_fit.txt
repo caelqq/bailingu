@@ -1,0 +1,11 @@
+home|/?demo=1|1280|900
+games|/games?demo=1|1280|900
+game_iring|/game?word=iring|1280|900
+game_kabayo|/game?word=kabayo|1280|900
+game_coop|/game?coop=1|1280|900
+game_listen|/game?listen=1|1280|900
+results|/results?coop=1&new=iro,lola&badge=1|1280|900
+results_plain|/results|1280|900
+words|/words?demo=1|1280|900
+progress|/progress?demo=1|1280|900
+addword|/add-word|1280|900

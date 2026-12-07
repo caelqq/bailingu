@@ -1,4 +1,4 @@
-# Basahay: developer notes
+# Bailingu: developer notes
 
 ## Architecture map (after Stage 0)
 
@@ -41,7 +41,7 @@ Stage 5 finishes that pass.
 1. **Mascot and logo never loaded**: assets not declared in pubspec, so the paw fallback always showed.
 2. **Web page said "basahay" / "A new Flutter project" / blue theme**: manifest, title, description,
    colors fixed. Added a cream splash so there is no white flash.
-3. **Android label and iOS CFBundleName were lowercase "basahay"**: now "Basahay". Launcher icons
+3. **Android label and iOS CFBundleName were lowercase "basahay"**: now "Bailingu". Launcher icons
    regenerated from the logo (Android, iOS, web).
 4. **Game: double tap on "Padayon!" on the last word** could finish the game twice (3 stars added
    twice). Guarded.
@@ -113,3 +113,10 @@ Measured with `tools/perf_measure.sh` (headless Chrome, release build with `--da
 - Logo is decoded at the size shown; unused `mascot.png` is no longer bundled.
 - `PerfMonitor` (`services/perf.dart`): after 40 slow frames (over 24 ms) in a row it switches on "light effects" (no fireflies, clouds still, landmarks do not float). Parent can also set `AppSettings.lightPref` (the settings screen arrives in Stage B, next to reduce motion).
 - Web renderer: the wasm build (`flutter build web --wasm`) measured the same as the default; no change recommended.
+
+## Fixed phone frame (web)
+`AppFrame` (lib/widgets/layout.dart, applied in `MaterialApp.builder`) draws the phone frame at one constant
+size, 390 x 844 (`AppSize.frameWidth/frameHeight`), centered. It gives the app a fixed `MediaQuery` (no insets), so
+screens, dialogs, the keyboard, scrollbars and text size cannot resize it. Only a smaller browser window scales
+the whole frame down, uniformly. Not on web (real phones): the app fills the screen. The old `?w=` narrow-width
+test link was removed, so `tools/overflow_sweep.sh` now ignores its `w` value.

@@ -141,6 +141,9 @@ class AppSize {
   static const minTap = 48.0;
   static const iconButton = 56.0;
   static const phoneMaxWidth = 430.0;
+  /// The web phone frame: one constant size (logical px).
+  static const frameWidth = 390.0;
+  static const frameHeight = 844.0;
   static const maxTextScale = 1.3;
 
   /// Space at the bottom of tab screens so content clears the floating menu.

@@ -28,12 +28,13 @@ class ResultsScreen extends StatelessWidget {
     return ListenableBuilder(
       listenable: app,
       builder: (context, _) {
-        return ScreenScaffold(
+        // Fills the 390 x 844 frame: the tarsier takes the leftover height.
+        return FitScaffold(
           scene: SceneKind.full,
-          gap: AppSpace.lg,
+          gap: AppSpace.sm,
+          minHeight: args.coop ? 780 : 560,
           overlay: const Confetti(),
           children: [
-            const SizedBox(height: AppSpace.sm),
             // three stars pop in one by one; the middle one is bigger and raised
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -45,10 +46,10 @@ class ResultsScreen extends StatelessWidget {
                 ),
                 const SizedBox(width: 10),
                 Transform.translate(
-                  offset: const Offset(0, -14),
+                  offset: const Offset(0, -8),
                   child: const PopIn(
                     delay: Duration(milliseconds: 400),
-                    child: OutlinedStar(size: 80),
+                    child: OutlinedStar(size: 72),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -58,13 +59,26 @@ class ResultsScreen extends StatelessWidget {
                 ),
               ],
             ),
-            Center(child: Mascot(width: 230, shadow: true, mood: MascotMood.cheer)),
+            Expanded(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 250),
+                  child: FittedBox(
+                    child: Mascot(
+                      width: 230,
+                      shadow: true,
+                      mood: MascotMood.cheer,
+                    ),
+                  ),
+                ),
+              ),
+            ),
             Semantics(
               header: true,
               child: Text(
                 S.greatJob,
                 textAlign: TextAlign.center,
-                style: display(AppText.hero, height: 1.05),
+                style: display(AppText.display, height: 1.05),
               ),
             ),
             if (result != null)
@@ -99,7 +113,7 @@ class ResultsScreen extends StatelessWidget {
                 color: AppColors.accent,
                 radius: AppRadius.xl,
                 depth: AppShadow.small,
-                padding: const EdgeInsets.all(AppSpace.lg),
+                padding: const EdgeInsets.all(AppSpace.md),
                 child: Column(
                   children: [
                     Row(
@@ -120,7 +134,7 @@ class ResultsScreen extends StatelessWidget {
                         ),
                       ],
                     ),
-                    const SizedBox(height: AppSpace.md),
+                    const SizedBox(height: AppSpace.sm),
                     Wrap(
                       alignment: WrapAlignment.center,
                       spacing: AppSpace.sm,
@@ -153,6 +167,7 @@ class ResultsScreen extends StatelessWidget {
                   ),
                   const SizedBox(width: 9),
                   Text(
+                    // REVIEW: medium: English 'Stars'
                     'Pamilya Stars: ${app.familyStars}',
                     style: display(AppText.large),
                   ),
@@ -160,37 +175,61 @@ class ResultsScreen extends StatelessWidget {
               ),
               _storytime(word, result?.newBadge ?? false),
             ],
-            ToyButton(
-              color: AppColors.primary,
-              onTap: () => goTo(context, '/words'),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(S.keepGoing, style: display(AppText.heading, height: 1.15)),
-                  const SizedBox(width: 8),
-                  const Icon(
-                    Icons.arrow_forward_rounded,
-                    size: 28,
-                    color: AppColors.foreground,
+            // the two buttons share one row, so both stay above the bottom edge
+            Row(
+              spacing: AppSpace.sm,
+              children: [
+                Expanded(
+                  child: ToyButton(
+                    color: AppColors.card,
+                    onTap: () => goTo(context, '/games'),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.replay_rounded,
+                            size: 24,
+                            color: AppColors.foreground,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            S.playAgain,
+                            maxLines: 1,
+                            style: display(AppText.large, height: 1.15),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
-                ],
-              ),
-            ),
-            ToyButton(
-              color: AppColors.card,
-              onTap: () => goTo(context, '/games'),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(
-                    Icons.replay_rounded,
-                    size: 26,
-                    color: AppColors.foreground,
+                ),
+                Expanded(
+                  child: ToyButton(
+                    color: AppColors.primary,
+                    onTap: () => goTo(context, '/words'),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            S.keepGoing,
+                            maxLines: 1,
+                            style: display(AppText.large, height: 1.15),
+                          ),
+                          const SizedBox(width: 6),
+                          const Icon(
+                            Icons.arrow_forward_rounded,
+                            size: 26,
+                            color: AppColors.foreground,
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
-                  const SizedBox(width: 8),
-                  Text(S.playAgain, style: display(AppText.title, height: 1.15)),
-                ],
-              ),
+                ),
+              ],
             ),
           ],
         );
@@ -204,7 +243,7 @@ class ResultsScreen extends StatelessWidget {
       color: AppColors.card,
       radius: AppRadius.xl,
       depth: AppShadow.small,
-      padding: const EdgeInsets.all(AppSpace.lg),
+      padding: const EdgeInsets.all(AppSpace.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -227,7 +266,7 @@ class ResultsScreen extends StatelessWidget {
           const SizedBox(height: AppSpace.sm),
           Text(
             word == 'iro'
-                ? 'Unsa ang tunog sa iro?'
+                ? 'Unsa ang tingog sa iro?'
                 : 'Unsa imong nahibaloan bahin sa $word?',
             style: body(AppText.normal, weight: FontWeight.w700),
           ),

@@ -67,7 +67,7 @@ class _MascotState extends State<Mascot> {
   Widget build(BuildContext context) {
     final h = widget.width * 680 / 864;
     return Semantics(
-      label: 'Tarsier, ang higala sa Basahay',
+      label: 'Tarsier, ang higala sa Bailingu',
       image: true,
       child: ExcludeSemantics(
         child: RepaintBoundary(
@@ -402,7 +402,7 @@ class _TarsierPainter extends CustomPainter {
       old.shadow != shadow;
 }
 
-/// The Basahay logo (assets/basahay_logo.png).
+/// The Bailingu logo (assets/basahay_logo.png).
 class BrandLogo extends StatelessWidget {
   const BrandLogo({super.key, this.size = 48});
   final double size;
@@ -417,7 +417,7 @@ class BrandLogo extends StatelessWidget {
       height: size,
       cacheWidth: px,
       filterQuality: FilterQuality.medium,
-      semanticLabel: 'Basahay',
+      semanticLabel: 'Bailingu',
       errorBuilder: (context, error, stack) => SizedBox(
         width: size,
         height: size,

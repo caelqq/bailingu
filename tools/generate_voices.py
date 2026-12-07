@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Batch voice generator for Basahay (standard library only).
+"""Batch voice generator for Bailingu (standard library only).
 
 Reads tools/voice_manifest.json and saves MP3 clips into assets/audio/.
 Secrets come from environment variables, never from this file:

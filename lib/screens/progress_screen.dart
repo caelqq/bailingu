@@ -47,6 +47,7 @@ class ProgressScreen extends StatelessWidget {
                           style: display(AppText.display, height: 1.05),
                         ),
                       ),
+                      // REVIEW: medium: English 'Dashboard'
                       const ModeChip(text: 'Dashboard sa Ginikanan'),
                     ],
                   ),
@@ -128,7 +129,7 @@ class ProgressScreen extends StatelessWidget {
                   child: StatCard(
                     color: AppColors.green,
                     icon: Icons.people_rounded,
-                    title: 'Panag-unay karong semana',
+                    title: 'Pag-uban karong semana',
                     value: '$together',
                   ),
                 ),
@@ -288,6 +289,7 @@ class ProgressScreen extends StatelessWidget {
               const SizedBox(width: AppSpace.sm),
               Expanded(
                 child: Text(
+                  // REVIEW: medium: English 'Stars'
                   'Pamilya Stars · ${app.familyStars}',
                   style: display(AppText.large),
                 ),

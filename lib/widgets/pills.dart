@@ -89,7 +89,7 @@ class _StarPillState extends State<StarPill>
   }
 }
 
-/// "Uban sa Ginikanan" / "Bata mag-inusara" line with a heart.
+/// "Uban sa Ginikanan" / "Ang bata ra usa" line with a heart.
 class ModeChip extends StatelessWidget {
   const ModeChip({super.key, required this.text});
   final String text;

@@ -17,8 +17,11 @@ class GamesScreen extends StatelessWidget {
     return ListenableBuilder(
       listenable: app,
       builder: (context, _) {
-        return ScreenScaffold(
-          gap: AppSpace.lg,
+        // Fits the frame exactly (no scrolling at normal text size); any
+        // leftover height goes to the spacer above the privacy note.
+        return FitScaffold(
+          gap: AppSpace.md,
+          minHeight: 800,
           children: [
             Row(
               crossAxisAlignment: CrossAxisAlignment.center,
@@ -55,6 +58,7 @@ class GamesScreen extends StatelessWidget {
               color: AppColors.primary,
               icon: Icons.extension_rounded,
               title: 'Buhat og Pulong',
+              // REVIEW: medium
               subtitle: 'Ihiusa ang mga silaba',
               onTap: () =>
                   goTo(context, '/game', arguments: const GameOptions()),
@@ -62,7 +66,7 @@ class GamesScreen extends StatelessWidget {
             SelectionCard(
               color: AppColors.teal,
               icon: Icons.hearing_rounded,
-              title: 'Pangitaa ang Tunog',
+              title: 'Pangitaa ang Tingog',
               subtitle: 'Paminaw ug pilia',
               onTap: () => goTo(
                 context,
@@ -74,7 +78,7 @@ class GamesScreen extends StatelessWidget {
               SelectionCard(
                 color: AppColors.yellow,
                 icon: Icons.people_rounded,
-                title: 'Panag-unay nga Dula',
+                title: 'Pag-uban nga Dula',
                 subtitle: 'Ikaw ug ako, mag-uban ta!',
                 ribbon: 'Uban sa Ginikanan',
                 onTap: () => goTo(
@@ -86,8 +90,8 @@ class GamesScreen extends StatelessWidget {
               SelectionCard(
                 color: AppColors.pink,
                 icon: Icons.mic_rounded,
-                title: 'Hagit sa Ginikanan',
-                subtitle: 'Ang ginikanan ang mohagit',
+                title: 'Uban sa Ginikanan',
+                subtitle: 'Ang ginikanan ang mouban',
                 ribbon: 'Uban sa Ginikanan',
                 onTap: () => goTo(
                   context,
@@ -137,6 +141,7 @@ class GamesScreen extends StatelessWidget {
                   ],
                 ),
               ),
+            const Expanded(child: SizedBox.shrink()),
             const DeviceNote(),
           ],
         );

@@ -12,6 +12,6 @@ if (-not $NoBuild) {
 }
 $dir = Join-Path $root 'build\web'
 Write-Host ""
-Write-Host "Basahay demo is running at  http://localhost:$Port   (press Ctrl+C to stop)"
+Write-Host "Bailingu demo is running at  http://localhost:$Port   (press Ctrl+C to stop)"
 Start-Process "http://localhost:$Port"
 python -m http.server $Port --directory $dir

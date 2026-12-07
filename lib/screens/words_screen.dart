@@ -132,6 +132,7 @@ class WordsScreen extends StatelessWidget {
                               if (full) {
                                 showToySnack(
                                   context,
+                                  // REVIEW: medium: 'papasa'
                                   'Hangtod $maxCustomWords ra ka bag-ong pulong. Papasa una ang usa.',
                                 );
                               } else {
@@ -162,6 +163,7 @@ class WordsScreen extends StatelessWidget {
       context,
       'Natangtang ang "${word.text}"',
       duration: const Duration(seconds: 4),
+      // REVIEW: medium: English 'undo'
       actionLabel: 'I-undo',
       onAction: () => app.addWord(word),
     );
@@ -368,6 +370,7 @@ class WordCard extends StatelessWidget {
                           } else if (noSound) {
                             showToySnack(
                               context,
+                              // REVIEW: medium
                               "Wala pa'y tingog kini nga pulong",
                               duration: const Duration(seconds: 2),
                             );

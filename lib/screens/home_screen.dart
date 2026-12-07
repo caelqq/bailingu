@@ -10,7 +10,7 @@ import '../theme/app_theme.dart';
 import '../widgets/widgets.dart';
 
 // ============================================================
-// HOME SCREEN  ("Atong panaw")
+// HOME SCREEN  ("Atong ka-agi")
 // A storybook forest with a winding path. Each stop on the path is a
 // landmark. The tarsier sits at the current stop and hops to the one you tap.
 // ============================================================
@@ -33,6 +33,7 @@ const _stops = [
   _Stop(LandmarkKind.silaba, 'Silaba', 0.73, 0.635, _StopState.soon, null),
   _Stop(LandmarkKind.dula, 'Dula', 0.27, 0.465, _StopState.open, '/games'),
   _Stop(LandmarkKind.pulong, 'Pulong', 0.73, 0.30, _StopState.open, '/words'),
+  // REVIEW: low: 'Sentence' is English
   _Stop(LandmarkKind.sentence, 'Sentence', 0.3, 0.115, _StopState.locked, null),
 ];
 
@@ -44,72 +45,76 @@ class HomeScreen extends StatelessWidget {
     return ListenableBuilder(
       listenable: app,
       builder: (context, _) {
-        return SingleChildScrollView(
-          physics: const ClampingScrollPhysics(),
-          padding: const EdgeInsets.only(bottom: AppSize.navClearance),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpace.screenX,
-                  18,
-                  AppSpace.screenX,
-                  0,
+        // Fills the frame above the floating menu. The map takes the leftover
+        // height and scales to it, so no stop is cut off and nothing scrolls.
+        return FitBox(
+          minHeight: 740,
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: AppSize.navClearance),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpace.screenX,
+                    18,
+                    AppSpace.screenX,
+                    0,
+                  ),
+                  child: Entrance(index: 0, child: _header()),
                 ),
-                child: Entrance(index: 0, child: _header()),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpace.screenX,
-                  AppSpace.lg,
-                  AppSpace.screenX,
-                  0,
-                ),
-                child: Entrance(
-                  index: 1,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Maayong adlaw!',
-                        style: body(
-                          AppText.small,
-                          color: AppColors.muted,
-                          weight: FontWeight.w800,
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpace.screenX,
+                    AppSpace.lg,
+                    AppSpace.screenX,
+                    0,
+                  ),
+                  child: Entrance(
+                    index: 1,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Maayong adlaw!',
+                          style: body(
+                            AppText.small,
+                            color: AppColors.muted,
+                            weight: FontWeight.w800,
+                          ),
                         ),
-                      ),
-                      Semantics(
-                        header: true,
-                        child: Text(
-                          'Atong panaw',
-                          style: display(AppText.display, height: 1.05),
+                        Semantics(
+                          header: true,
+                          child: Text(
+                            'Atong ka-agi',
+                            style: display(AppText.display, height: 1.05),
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpace.screenX,
-                  AppSpace.md,
-                  AppSpace.screenX,
-                  0,
-                ),
-                child: Entrance(
-                  index: 2,
-                  child: SegmentedPill(
-                    labels: const ['Bata mag-inusara', 'Uban sa Ginikanan'],
-                    icons: const [Icons.person_rounded, Icons.people_rounded],
-                    selected: app.family ? 1 : 0,
-                    onChanged: (i) => app.setFamily(i == 1),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpace.screenX,
+                    AppSpace.md,
+                    AppSpace.screenX,
+                    0,
+                  ),
+                  child: Entrance(
+                    index: 2,
+                    child: SegmentedPill(
+                      labels: const ['Ang bata ra usa', 'Uban sa Ginikanan'],
+                      icons: const [Icons.person_rounded, Icons.people_rounded],
+                      selected: app.family ? 1 : 0,
+                      onChanged: (i) => app.setFamily(i == 1),
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: AppSpace.sm),
-              const Entrance(index: 3, child: JourneyMap()),
-            ],
+                const SizedBox(height: AppSpace.sm),
+                const Expanded(child: Entrance(index: 3, child: JourneyMap())),
+              ],
+            ),
           ),
         );
       },
@@ -127,7 +132,7 @@ class HomeScreen extends StatelessWidget {
             child: FittedBox(
               fit: BoxFit.scaleDown,
               child: Text(
-                'Basahay',
+                'Bailingu',
                 maxLines: 1,
                 softWrap: false,
                 style: display(AppText.title),
@@ -245,18 +250,24 @@ class _JourneyMapState extends State<JourneyMap> with TickerProviderStateMixin {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, box) {
-        final w = box.maxWidth;
-        return SizedBox(
-          height: _mapHeight,
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Positioned.fill(
-                child: CustomPaint(painter: _PathPainter(w, _mapHeight)),
-              ),
-              for (var i = 0; i < _stops.length; i++) _landmark(i, w),
-              _tarsier(w),
-            ],
+        // The map is drawn at a fixed design size (width x 590) and scaled to
+        // the height that is left, so all five stops always fit.
+        final s = (box.maxHeight / _mapHeight).clamp(0.4, 1.3);
+        final w = box.maxWidth / s;
+        return FittedBox(
+          child: SizedBox(
+            width: w,
+            height: _mapHeight,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Positioned.fill(
+                  child: CustomPaint(painter: _PathPainter(w, _mapHeight)),
+                ),
+                for (var i = 0; i < _stops.length; i++) _landmark(i, w),
+                _tarsier(w),
+              ],
+            ),
           ),
         );
       },

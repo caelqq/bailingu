@@ -12,9 +12,10 @@ class FloatingNav extends StatelessWidget {
   final int current;
 
   static const _items = [
-    (Icons.home_outlined, Icons.home_rounded, 'Panaw'),
+    (Icons.home_outlined, Icons.home_rounded, 'Agi'),
     (Icons.extension_outlined, Icons.extension_rounded, 'Dula'),
     (Icons.menu_book_outlined, Icons.menu_book_rounded, 'Pulong'),
+    // REVIEW: medium: Spanish loan
     (Icons.insights_outlined, Icons.insights_rounded, 'Progreso'),
   ];
 

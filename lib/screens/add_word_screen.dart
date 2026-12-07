@@ -60,6 +60,7 @@ class _AddWordScreenState extends State<AddWordScreen> {
       setState(() {
         _recording = false;
         if (path != null) _audioPath = path;
+        // REVIEW: medium: mixed English
         recordMessage = path == null ? 'Wala ma-save ang recording.' : '';
       });
       return;
@@ -70,6 +71,7 @@ class _AddWordScreenState extends State<AddWordScreen> {
       _recording = ok;
       recordMessage = ok
           ? ''
+          // REVIEW: medium: mixed English
           : 'Dili ma-access ang mikropono. I-allow ang mic sa browser.';
     });
   }
@@ -97,6 +99,7 @@ class _AddWordScreenState extends State<AddWordScreen> {
         message = '';
       });
     } catch (_) {
+      // REVIEW: medium
       if (mounted) setState(() => message = 'Dili ma-abli ang litrato.');
     } finally {
       if (mounted) setState(() => _photoLoading = false);
@@ -108,6 +111,7 @@ class _AddWordScreenState extends State<AddWordScreen> {
   /// Returns a message if something is wrong, or null if the word is fine.
   String? _check(String word, List<String> parts) {
     if (full) {
+      // REVIEW: medium: 'papasa'
       return 'Puno na ang $maxCustomWords ka bag-ong pulong. Papasa una ang usa.';
     }
     if (_recording) {
@@ -117,6 +121,7 @@ class _AddWordScreenState extends State<AddWordScreen> {
       return 'Isulat una ang pulong ug ang mga silaba.';
     }
     if (parts.join() != word) {
+      // REVIEW: medium
       return 'Ihiusa ang mga silaba aron mahimong imong pulong.';
     }
     if (parts.length < 2 || parts.length > 4) {
@@ -298,6 +303,7 @@ class _AddWordScreenState extends State<AddWordScreen> {
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     child: Text(
+                      // REVIEW: medium: English 'save'
                       'I-save',
                       maxLines: 1,
                       softWrap: false,
@@ -353,6 +359,7 @@ class _AddWordScreenState extends State<AddWordScreen> {
               if (optional) ...[
                 const SizedBox(width: AppSpace.sm),
                 Text(
+                  // REVIEW: low: English, not Cebuano
                   '(optional)',
                   style: body(AppText.caption, color: AppColors.muted),
                 ),
@@ -371,9 +378,12 @@ class _AddWordScreenState extends State<AddWordScreen> {
     const bars = [15.0, 28.0, 20.0, 34.0, 24.0, 31.0, 18.0, 27.0, 16.0, 25.0];
     final active = _recording || _audioPath != null;
     final status = _recording
+        // REVIEW: medium: mixed English
         ? 'Nag-record... i-tap pag-usab aron mohunong'
         : _audioPath != null
+        // REVIEW: medium: mixed English
         ? 'Na-record na! I-tap ang mic aron usbon.'
+        // REVIEW: medium: mixed English
         : 'I-tap ang mic aron i-record ang imong tingog';
 
     return Column(
